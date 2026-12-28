@@ -1,7 +1,7 @@
 // =========================================================================
 // TEMPEL URL WEB APP GOOGLE APPS SCRIPT ANDA DI BAWAH INI:
 // =========================================================================
-const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxV9CiztoCFkNO4ezh8ALMyLT9Df4FhzXT99prtb0SbtCgga2IxfQ6lgqaIvaVTMuTUqA/exec";
+const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzdh0mxfJ2AKUhWuAweRdMkG7TvBLYihnqOOE0mXlW03cWTuMdHx9RMEJ-ANYl0vPbtGw/exec";
 
 // STATE GLOBAL
 let appSettings = {};
