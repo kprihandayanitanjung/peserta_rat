@@ -1,10 +1,12 @@
 // =========================================================================
 // TEMPEL URL WEB APP GOOGLE APPS SCRIPT ANDA DI BAWAH INI:
 // =========================================================================
-const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxV9CiztoCFkNO4ezh8ALMyLT9Df4FhzXT99prtb0SbtCgga2IxfQ6lgqaIvaVTMuTUqA/exec";
+const GAS_WEB_APP_URL = "https://script.google.com/macros/s/GANTI_DENGAN_ID_DEPLOY_ANDA/exec";
 
 // STATE GLOBAL
 let appSettings = {};
+let daftarSekolahGlobal = [];
+let kontakAdminGlobal = [];
 let activeSekolah = null;
 let cameraStream = null;
 let capturedFotoBase64 = "";
@@ -55,13 +57,22 @@ function showView(viewId, isWide = false) {
   const wrapper = document.getElementById("main-wrapper");
   wrapper.classList.toggle("narrow", !isWide);
 
-  // Pengumuman hanya terlihat di halaman peserta login/anggota
-  const isAnggotaView = viewId === "view-peserta-login";
+  // Pengumuman 1 hanya terlihat di halaman peserta login/anggota
+  const isAnggotaLogin = viewId === "view-peserta-login";
   const pgmBox = document.getElementById("pengumuman-box");
-  if (!isAnggotaView) {
+  if (!isAnggotaLogin) {
     pgmBox.classList.add("hidden");
   } else if (appSettings.pengumuman_aktif === "true") {
     pgmBox.classList.remove("hidden");
+  }
+
+  // Pengumuman 2 (huruf berjalan di bawah judul) tampil di halaman peserta & permohonan
+  const isAdminView = viewId === "view-admin-dashboard" || viewId === "view-admin-login";
+  const pgm2Box = document.getElementById("pengumuman-2-box");
+  if (isAdminView) {
+    pgm2Box.classList.add("hidden");
+  } else if (appSettings.pengumuman2_aktif === "true" && appSettings.pengumuman2_isi) {
+    pgm2Box.classList.remove("hidden");
   }
 }
 
@@ -73,6 +84,17 @@ function applyAppearance(settings) {
   if (settings.warna_tema) {
     document.documentElement.style.setProperty("--primary", settings.warna_tema);
   }
+
+  // Logo Utama (Paling Atas Tengah)
+  const logoTopEl = document.getElementById("app-logo-top");
+  if (settings.logo_url) {
+    logoTopEl.src = settings.logo_url;
+    logoTopEl.classList.remove("hidden");
+  } else {
+    logoTopEl.classList.add("hidden");
+  }
+
+  // Foto Profil
   const logoEl = document.getElementById("app-logo");
   if (settings.foto_profil) {
     logoEl.src = settings.foto_profil;
@@ -88,10 +110,42 @@ function applyAppearance(settings) {
     document.body.style.backgroundColor = settings.bg_value || "#f1f5f9";
   }
 
+  // Pengumuman 1
   document.getElementById("pengumuman-judul").textContent = settings.pengumuman_judul || "Pengumuman";
   document.getElementById("pengumuman-isi").textContent = settings.pengumuman_isi || "";
   const isAnggotaVisible = !document.getElementById("view-peserta-login").classList.contains("hidden");
   document.getElementById("pengumuman-box").classList.toggle("hidden", !(isAnggotaVisible && settings.pengumuman_aktif === "true"));
+
+  // Pengumuman 2 (Huruf Berjalan di Bawah Judul)
+  const pgm2TextEl = document.getElementById("pengumuman-2-text");
+  const pgm2BoxEl = document.getElementById("pengumuman-2-box");
+  pgm2TextEl.textContent = settings.pengumuman2_isi || "";
+  const isAdminNow = !document.getElementById("view-admin-dashboard").classList.contains("hidden") ||
+                     !document.getElementById("view-admin-login").classList.contains("hidden");
+  pgm2BoxEl.classList.toggle("hidden", !(!isAdminNow && settings.pengumuman2_aktif === "true" && settings.pengumuman2_isi));
+}
+
+function renderKontakAdminPeserta() {
+  const wrap = document.getElementById("peserta-kontak-admin");
+  const container = document.getElementById("peserta-kontak-buttons");
+  if (!kontakAdminGlobal || kontakAdminGlobal.length === 0) {
+    wrap.classList.add("hidden");
+    return;
+  }
+  wrap.classList.remove("hidden");
+  // Semua nomor kontak Admin & Super Admin ditampilkan sebagai "Admin" kepada peserta
+  container.innerHTML = kontakAdminGlobal.map((c, idx) =>
+    `<a href="https://wa.me/${c.noWa}" target="_blank" class="btn btn-success btn-sm">Admin ${kontakAdminGlobal.length > 1 ? (idx + 1) : ""} (${c.nama})</a>`
+  ).join("");
+}
+
+function isiDroplistTempatTugas(selectedSekolah) {
+  const select = document.getElementById("p-tugas");
+  const list = Array.from(new Set([...(daftarSekolahGlobal || []), selectedSekolah].filter(Boolean)))
+    .sort((a, b) => a.localeCompare(b));
+  select.innerHTML = list.map(nama =>
+    `<option value="${nama}" ${nama === selectedSekolah ? "selected" : ""}>${nama}</option>`
+  ).join("");
 }
 
 // INISIALISASI APLIKASI
@@ -101,9 +155,12 @@ window.addEventListener("DOMContentLoaded", async () => {
   try {
     const res = await callApi({ action: "getInitData" });
     if (res.status === "ok") {
+      daftarSekolahGlobal = res.daftarNamaSekolah || [];
+      kontakAdminGlobal = res.kontakAdminList || [];
       applyAppearance(res.pengaturan);
+      renderKontakAdminPeserta();
       const dl = document.getElementById("datalist-sekolah");
-      dl.innerHTML = (res.daftarNamaSekolah || []).map(n => `<option value="${n}"></option>`).join("");
+      dl.innerHTML = daftarSekolahGlobal.map(n => `<option value="${n}"></option>`).join("");
     }
   } catch (err) {
     console.error(err);
@@ -111,7 +168,6 @@ window.addEventListener("DOMContentLoaded", async () => {
     showLoader(false);
   }
 
-  // Cek apakah URL berisi parameter link permohonan perubahan (?permohonan=TOKEN)
   const params = new URLSearchParams(window.location.search);
   const prmToken = params.get("permohonan");
   if (prmToken) {
@@ -138,8 +194,12 @@ document.getElementById("form-login-peserta").addEventListener("submit", async (
     const res = await callApi({ action: "loginPeserta", namaSekolah, npsn });
     if (res.status === "quota_full") {
       let waHtml = "";
-      if (appSettings.kontak_wa) {
-        waHtml = `<br><a href="https://wa.me/${appSettings.kontak_wa}" target="_blank" class="btn btn-success btn-sm" style="margin-top:8px;">Hubungi Karyawan via WA</a>`;
+      if (kontakAdminGlobal.length > 0) {
+        waHtml = `<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;">` +
+          kontakAdminGlobal.map((c, idx) =>
+            `<a href="https://wa.me/${c.noWa}" target="_blank" class="btn btn-success btn-sm">Hubungi Admin ${kontakAdminGlobal.length > 1 ? (idx + 1) : ""} (${c.nama})</a>`
+          ).join("") +
+          `</div>`;
       }
       alertEl.innerHTML = `<strong>Peringatan Kuota Penuh!</strong><br>${res.message}${waHtml}`;
       alertEl.classList.remove("hidden");
@@ -147,7 +207,7 @@ document.getElementById("form-login-peserta").addEventListener("submit", async (
       activeSekolah = res.sekolah;
       document.getElementById("form-school-name").textContent = `${activeSekolah.namaSekolah} (${activeSekolah.npsn})`;
       document.getElementById("form-quota-badge").textContent = `Sisa Kuota: ${activeSekolah.sisaKuota} dari ${activeSekolah.kuota}`;
-      document.getElementById("p-tugas").value = activeSekolah.namaSekolah;
+      isiDroplistTempatTugas(activeSekolah.namaSekolah);
       showView("view-peserta-form");
       resizeSignatureCanvas();
     } else {
@@ -272,7 +332,7 @@ document.getElementById("form-daftar-peserta").addEventListener("submit", async 
       nik: document.getElementById("p-nik").value.trim(),
       noWa: document.getElementById("p-wa").value.trim(),
       email: document.getElementById("p-email").value.trim(),
-      tempatTugas: document.getElementById("p-tugas").value.trim(),
+      tempatTugas: document.getElementById("p-tugas").value,
       fotoBase64: capturedFotoBase64,
       ttdBase64: ttdBase64
     });
@@ -457,6 +517,11 @@ async function loadAdminDashboard() {
     renderTabelPermohonan(res.permohonan);
     renderTabelSekolah(res.sekolah);
     isiDropdownSekolahLink(res.sekolah);
+
+    // Kontak Admin & Super Admin
+    document.getElementById("my-wa-input").value = res.user.noWa || "";
+    renderTabelKontakAdmin(res.kontakAdmins || []);
+
     if (isSuper) {
       renderTabelUsers(res.users);
       isiFormPengaturan(res.pengaturan);
@@ -465,6 +530,44 @@ async function loadAdminDashboard() {
     showLoader(false);
   }
 }
+
+function renderTabelKontakAdmin(list) {
+  const tbody = document.getElementById("tbody-kontak-admin");
+  tbody.innerHTML = list.map(u => {
+    const waClean = String(u.noWa || "").replace(/[^0-9]/g, "");
+    const waFormatted = waClean.startsWith("0") ? "62" + waClean.substring(1) : waClean;
+    const roleLabel = u.role === "superadmin"
+      ? `<span class="badge badge-blue">Super Admin</span>`
+      : `<span class="badge badge-yellow">Admin Pembantu</span>`;
+    const tesBtn = waFormatted
+      ? `<a href="https://wa.me/${waFormatted}" target="_blank" class="btn btn-success btn-sm">Chat WA</a>`
+      : `<span style="color:var(--muted);">Belum diisi</span>`;
+    return `
+      <tr>
+        <td><strong>${u.namaLengkap}</strong></td>
+        <td>${roleLabel}</td>
+        <td>${u.noWa || "-"}</td>
+        <td>${tesBtn}</td>
+      </tr>
+    `;
+  }).join("");
+}
+
+document.getElementById("form-my-wa").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  showLoader(true, "Menyimpan nomor WA...");
+  try {
+    const res = await callApi({
+      action: "updateMyWa",
+      sessionToken: adminSessionToken,
+      noWa: document.getElementById("my-wa-input").value.trim()
+    });
+    alert(res.message);
+    if (res.status === "ok") loadAdminDashboard();
+  } finally {
+    showLoader(false);
+  }
+});
 
 function renderTabelPeserta(list) {
   const keyword = document.getElementById("filter-peserta").value.trim().toLowerCase();
@@ -675,20 +778,22 @@ function renderTabelUsers(list) {
     <tr>
       <td>${u.username}</td>
       <td>${u.namaLengkap}</td>
+      <td>${u.noWa || "-"}</td>
       <td><span class="badge ${u.role === 'superadmin' ? 'badge-blue' : 'badge-yellow'}">${u.role}</span></td>
       <td>
-        <button class="btn btn-outline btn-sm" onclick="editUser('${u.username}','${u.password}','${u.namaLengkap}','${u.role}')">Edit</button>
+        <button class="btn btn-outline btn-sm" onclick="editUser('${u.username}','${u.password}','${u.namaLengkap}','${u.role}','${u.noWa || ""}')">Edit</button>
         <button class="btn btn-danger btn-sm" onclick="hapusUser('${u.username}')">Hapus</button>
       </td>
     </tr>
   `).join("");
 }
 
-window.editUser = (u, p, n, r) => {
+window.editUser = (u, p, n, r, w) => {
   document.getElementById("usr-username").value = u;
   document.getElementById("usr-password").value = p;
   document.getElementById("usr-nama").value = n;
   document.getElementById("usr-role").value = r;
+  document.getElementById("usr-wa").value = w || "";
 };
 
 window.hapusUser = async (username) => {
@@ -713,6 +818,7 @@ document.getElementById("form-user").addEventListener("submit", async (e) => {
       username: document.getElementById("usr-username").value.trim(),
       password: document.getElementById("usr-password").value.trim(),
       namaLengkap: document.getElementById("usr-nama").value.trim(),
+      noWa: document.getElementById("usr-wa").value.trim(),
       role: document.getElementById("usr-role").value
     });
     alert(res.message);
@@ -734,6 +840,8 @@ function isiFormPengaturan(s) {
   document.getElementById("set-pgm-aktif").value = s.pengumuman_aktif || "true";
   document.getElementById("set-pgm-judul").value = s.pengumuman_judul || "";
   document.getElementById("set-pgm-isi").value = s.pengumuman_isi || "";
+  document.getElementById("set-pgm2-aktif").value = s.pengumuman2_aktif || "true";
+  document.getElementById("set-pgm2-isi").value = s.pengumuman2_isi || "";
   toggleBgInputs();
 }
 
@@ -757,6 +865,7 @@ document.getElementById("form-tampilan").addEventListener("submit", async (e) =>
   e.preventDefault();
   showLoader(true, "Menyimpan pengaturan tampilan...");
   try {
+    const logoTopFile = document.getElementById("set-logo-top-file").files[0];
     const logoFile = document.getElementById("set-logo-file").files[0];
     const bgFile = document.getElementById("set-bg-file").files[0];
     const bgType = document.getElementById("set-bg-type").value;
@@ -772,13 +881,16 @@ document.getElementById("form-tampilan").addEventListener("submit", async (e) =>
         bg_type: bgType,
         pengumuman_aktif: document.getElementById("set-pgm-aktif").value,
         pengumuman_judul: document.getElementById("set-pgm-judul").value.trim(),
-        pengumuman_isi: document.getElementById("set-pgm-isi").value.trim()
+        pengumuman_isi: document.getElementById("set-pgm-isi").value.trim(),
+        pengumuman2_aktif: document.getElementById("set-pgm2-aktif").value,
+        pengumuman2_isi: document.getElementById("set-pgm2-isi").value.trim()
       }
     };
 
     if (bgType === "color") {
       payload.pengaturan.bg_value = document.getElementById("set-bg-color").value;
     }
+    if (logoTopFile) payload.logoTopBase64 = await fileToBase64(logoTopFile);
     if (logoFile) payload.fotoProfilBase64 = await fileToBase64(logoFile);
     if (bgFile && bgType === "image") payload.bgImageBase64 = await fileToBase64(bgFile);
 
@@ -786,6 +898,7 @@ document.getElementById("form-tampilan").addEventListener("submit", async (e) =>
     alert(res.message);
     if (res.status === "ok") {
       applyAppearance(res.pengaturan);
+      document.getElementById("set-logo-top-file").value = "";
       document.getElementById("set-logo-file").value = "";
       document.getElementById("set-bg-file").value = "";
     }
