@@ -17,9 +17,21 @@
   <div id="main-wrapper" class="app-container narrow">
     <!-- HEADER DINAMIS -->
     <div class="header-card">
-      <img id="app-logo" class="profile-logo hidden" src="" alt="Logo Koperasi" />
+      <!-- LOGO UTAMA: POSISI PALING ATAS TENGAH -->
+      <img id="app-logo-top" class="top-logo hidden" src="" alt="Logo Aplikasi" />
+      <!-- FOTO PROFIL -->
+      <img id="app-logo" class="profile-logo hidden" src="" alt="Foto Profil" />
+
       <h1 id="app-title">Pendaftaran Peserta RAT 2026</h1>
       <p id="app-subtitle">KSP KPRI Handayani Tanjung</p>
+
+      <!-- PENGUMUMAN KE-2: HURUF BERJALAN, BACKGROUND MERAH, TEKS PUTIH, DI BAWAH JUDUL -->
+      <div id="pengumuman-2-box" class="marquee-banner hidden">
+        <div class="marquee-track">
+          <span id="pengumuman-2-text"></span>
+        </div>
+      </div>
+
       <div id="pwa-install-wrap" class="hidden" style="margin-top:10px;">
         <button id="btn-install-pwa" class="btn btn-outline btn-sm">Install Aplikasi di HP / PC</button>
       </div>
@@ -27,7 +39,7 @@
 
     <!-- 1. HALAMAN LOGIN PESERTA -->
     <div id="view-peserta-login">
-      <!-- PENGUMUMAN KHUSUS ANGGOTA (Hanya tampil di aplikasi anggota) -->
+      <!-- PENGUMUMAN 1 KHUSUS ANGGOTA -->
       <div id="pengumuman-box" class="announcement-box hidden">
         <h4 id="pengumuman-judul">Pengumuman</h4>
         <p id="pengumuman-isi"></p>
@@ -52,6 +64,12 @@
         </form>
 
         <div id="login-peserta-alert" class="alert-box alert-danger hidden"></div>
+
+        <!-- KONTAK ADMIN UNTUK PESERTA (SEMUA TERTULIS SEBAGAI ADMIN) -->
+        <div id="peserta-kontak-admin" class="admin-contact-box hidden">
+          <div style="font-size:0.85rem;font-weight:700;color:#166534;">Butuh bantuan atau perubahan peserta? Hubungi Admin:</div>
+          <div id="peserta-kontak-buttons" class="admin-contact-list"></div>
+        </div>
       </div>
 
       <div class="footer-links">
@@ -92,7 +110,8 @@
             </div>
             <div class="form-group">
               <label>Tempat Tugas</label>
-              <input type="text" id="p-tugas" class="form-control" required />
+              <!-- TEMPAT TUGAS DROPLIST -->
+              <select id="p-tugas" class="form-control" required></select>
             </div>
           </div>
 
@@ -230,6 +249,7 @@
         <button class="tab-btn active" data-tab="tab-peserta">Data Peserta</button>
         <button class="tab-btn" data-tab="tab-permohonan">Permohonan & Link</button>
         <button class="tab-btn" data-tab="tab-sekolah">Kuota Sekolah</button>
+        <button class="tab-btn" data-tab="tab-kontak-admin">Kontak Admin</button>
         <button class="tab-btn superadmin-only hidden" data-tab="tab-users">Kelola Admin</button>
         <button class="tab-btn superadmin-only hidden" data-tab="tab-tampilan">Edit Tampilan</button>
       </div>
@@ -313,13 +333,37 @@
         </div>
       </div>
 
+      <!-- TAB KONTAK ADMIN & SUPER ADMIN (DAPAT DIAKSES ADMIN & SUPER ADMIN) -->
+      <div id="tab-kontak-admin" class="card tab-panel hidden">
+        <h4 style="margin-top:0;">Nomor WA Saya (Tampil sebagai "Admin" di Akun Peserta)</h4>
+        <form id="form-my-wa" class="grid-2" style="align-items:end;margin-bottom:18px;">
+          <div class="form-group" style="margin:0;">
+            <label>Nomor WhatsApp Anda</label>
+            <input type="tel" id="my-wa-input" class="form-control" placeholder="Contoh: 081234567890" />
+          </div>
+          <button type="submit" class="btn btn-primary">Simpan Nomor WA Saya</button>
+        </form>
+
+        <h4>Daftar Nomor Admin & Super Admin yang Dapat Dihubungi Peserta</h4>
+        <p style="font-size:0.84rem;color:var(--muted);margin-top:0;">
+          Catatan: Pada halaman peserta, semua nomor di bawah ini akan ditampilkan sebagai kontak <strong>Admin</strong>.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Nama</th><th>Jabatan Akun</th><th>No. WhatsApp</th><th>Tes Link WA</th></tr></thead>
+            <tbody id="tbody-kontak-admin"></tbody>
+          </table>
+        </div>
+      </div>
+
       <!-- TAB KELOLA ADMIN (SUPER ADMIN ONLY) -->
       <div id="tab-users" class="card tab-panel hidden">
-        <h4 style="margin-top:0;">Tambah / Ubah Akun Pengurus</h4>
+        <h4 style="margin-top:0;">Tambah / Ubah Akun Pengurus (Admin & Super Admin)</h4>
         <form id="form-user" class="grid-2" style="align-items:end;margin-bottom:16px;">
           <div class="form-group" style="margin:0;"><label>Username</label><input type="text" id="usr-username" class="form-control" required /></div>
           <div class="form-group" style="margin:0;"><label>Password</label><input type="text" id="usr-password" class="form-control" required /></div>
           <div class="form-group" style="margin:0;"><label>Nama Lengkap</label><input type="text" id="usr-nama" class="form-control" required /></div>
+          <div class="form-group" style="margin:0;"><label>No. WA (Untuk dihubungi peserta)</label><input type="tel" id="usr-wa" class="form-control" placeholder="08xxxxxxxxxx" /></div>
           <div class="form-group" style="margin:0;">
             <label>Role</label>
             <select id="usr-role" class="form-control">
@@ -327,11 +371,11 @@
               <option value="superadmin">Super Admin</option>
             </select>
           </div>
-          <button type="submit" class="btn btn-primary" style="grid-column:span 2;">Simpan Akun</button>
+          <button type="submit" class="btn btn-primary">Simpan Akun</button>
         </form>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Username</th><th>Nama</th><th>Role</th><th>Aksi</th></tr></thead>
+            <thead><tr><th>Username</th><th>Nama</th><th>No. WA</th><th>Role</th><th>Aksi</th></tr></thead>
             <tbody id="tbody-users"></tbody>
           </table>
         </div>
@@ -347,12 +391,18 @@
           </div>
           <div class="grid-2">
             <div class="form-group"><label>Warna Tema Utama</label><input type="color" id="set-tema" class="form-control" style="height:42px;" /></div>
-            <div class="form-group"><label>No. WA Karyawan / Panitia (628xxx)</label><input type="text" id="set-wa" class="form-control" /></div>
+            <div class="form-group"><label>No. WA Admin Cadangan (628xxx)</label><input type="text" id="set-wa" class="form-control" /></div>
           </div>
 
-          <div class="form-group">
-            <label>Foto Profil / Logo Aplikasi (Upload Gambar Baru atau Kosongkan)</label>
-            <input type="file" id="set-logo-file" accept="image/*" class="form-control" />
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Logo Aplikasi (Posisi Paling Atas Tengah)</label>
+              <input type="file" id="set-logo-top-file" accept="image/*" class="form-control" />
+            </div>
+            <div class="form-group">
+              <label>Foto Profil (Bulat di Atas Judul)</label>
+              <input type="file" id="set-logo-file" accept="image/*" class="form-control" />
+            </div>
           </div>
 
           <div class="grid-2">
@@ -374,16 +424,30 @@
           </div>
 
           <hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;" />
-          <h4>Pengumuman Khusus Aplikasi Anggota</h4>
+          <h4>Pengumuman Ke-1 (Kotak Informasi Khusus Aplikasi Anggota)</h4>
           <div class="form-group">
-            <label>Tampilkan Pengumuman di Halaman Anggota?</label>
+            <label>Tampilkan Pengumuman Ke-1?</label>
             <select id="set-pgm-aktif" class="form-control">
               <option value="true">Ya, Tampilkan</option>
               <option value="false">Tidak (Sembunyikan)</option>
             </select>
           </div>
-          <div class="form-group"><label>Judul Pengumuman</label><input type="text" id="set-pgm-judul" class="form-control" /></div>
-          <div class="form-group"><label>Isi Pengumuman</label><textarea id="set-pgm-isi" rows="3" class="form-control"></textarea></div>
+          <div class="form-group"><label>Judul Pengumuman Ke-1</label><input type="text" id="set-pgm-judul" class="form-control" /></div>
+          <div class="form-group"><label>Isi Pengumuman Ke-1</label><textarea id="set-pgm-isi" rows="3" class="form-control"></textarea></div>
+
+          <hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;" />
+          <h4>Pengumuman Ke-2 (Huruf Berjalan - Background Merah, Teks Putih di Bawah Judul)</h4>
+          <div class="form-group">
+            <label>Tampilkan Pengumuman Berjalan?</label>
+            <select id="set-pgm2-aktif" class="form-control">
+              <option value="true">Ya, Tampilkan</option>
+              <option value="false">Tidak (Sembunyikan)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Teks Pengumuman Berjalan</label>
+            <input type="text" id="set-pgm2-isi" class="form-control" placeholder="Masukkan teks pengumuman berjalan..." />
+          </div>
 
           <button type="submit" class="btn btn-primary btn-block">Simpan Perubahan Tampilan</button>
         </form>
