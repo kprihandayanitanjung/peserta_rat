@@ -1,7 +1,7 @@
 // =========================================================================
 // PENTING: GANTI URL DI BAWAH DENGAN URL WEB APP GOOGLE SCRIPT ANDA!
 // =========================================================================
-const GAS_WEB_APP_URL = "https://script.google.com/macros/s/GANTI_DENGAN_ID_DEPLOY_ANDA/exec";
+const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzdh0mxfJ2AKUhWuAweRdMkG7TvBLYihnqOOE0mXlW03cWTuMdHx9RMEJ-ANYl0vPbtGw/exec";
 
 // STATE GLOBAL
 let appSettings = {};
