@@ -1,0 +1,21 @@
+{
+  "name": "Pendaftaran RAT KSP KPRI Handayani Tanjung 2026",
+  "short_name": "RAT Handayani 2026",
+  "description": "Aplikasi Pendaftaran Peserta RAT KSP KPRI Handayani Tanjung Tahun 2026",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f1f5f9",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

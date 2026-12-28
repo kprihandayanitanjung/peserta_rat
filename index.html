@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pendaftaran Peserta RAT KSP KPRI Handayani Tanjung 2026</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0f766e" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="loader" class="loader-overlay hidden">
+    <div class="spinner"></div>
+    <p id="loader-text" style="margin-top:10px;font-weight:600;">Memproses...</p>
+  </div>
+
+  <div id="main-wrapper" class="app-container narrow">
+    <!-- HEADER DINAMIS -->
+    <div class="header-card">
+      <img id="app-logo" class="profile-logo hidden" src="" alt="Logo Koperasi" />
+      <h1 id="app-title">Pendaftaran Peserta RAT 2026</h1>
+      <p id="app-subtitle">KSP KPRI Handayani Tanjung</p>
+      <div id="pwa-install-wrap" class="hidden" style="margin-top:10px;">
+        <button id="btn-install-pwa" class="btn btn-outline btn-sm">Install Aplikasi di HP / PC</button>
+      </div>
+    </div>
+
+    <!-- 1. HALAMAN LOGIN PESERTA -->
+    <div id="view-peserta-login">
+      <!-- PENGUMUMAN KHUSUS ANGGOTA (Hanya tampil di aplikasi anggota) -->
+      <div id="pengumuman-box" class="announcement-box hidden">
+        <h4 id="pengumuman-judul">Pengumuman</h4>
+        <p id="pengumuman-isi"></p>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">Masuk Pendaftaran Peserta</h3>
+        <p style="font-size:0.88rem;color:var(--muted);margin-bottom:16px;">
+          Masukkan <strong>Nama Sekolah</strong> dan <strong>NPSN</strong> untuk memulai pendaftaran sesuai kuota sekolah.
+        </p>
+        <form id="form-login-peserta">
+          <div class="form-group">
+            <label>Nama Sekolah</label>
+            <input type="text" id="login-nama-sekolah" list="datalist-sekolah" class="form-control" placeholder="Contoh: SDN 1 TANJUNG" required />
+            <datalist id="datalist-sekolah"></datalist>
+          </div>
+          <div class="form-group">
+            <label>NPSN</label>
+            <input type="text" id="login-npsn" class="form-control" placeholder="Masukkan 8 digit NPSN" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Masuk Aplikasi</button>
+        </form>
+
+        <div id="login-peserta-alert" class="alert-box alert-danger hidden"></div>
+      </div>
+
+      <div class="footer-links">
+        <a id="link-to-admin">Login Admin / Pengurus</a>
+      </div>
+    </div>
+
+    <!-- 2. HALAMAN FORM PENDAFTARAN PESERTA -->
+    <div id="view-peserta-form" class="hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+          <div>
+            <h3 id="form-school-name" style="margin:0;">Sekolah</h3>
+            <span id="form-quota-badge" class="badge badge-blue">Kuota</span>
+          </div>
+          <button type="button" id="btn-back-login" class="btn btn-outline btn-sm">Ganti Sekolah</button>
+        </div>
+
+        <form id="form-daftar-peserta">
+          <div class="form-group">
+            <label>Nama Lengkap (Sesuai KTP)</label>
+            <input type="text" id="p-nama" class="form-control" required />
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>NIK (16 Digit)</label>
+              <input type="text" id="p-nik" class="form-control" maxlength="16" pattern="\d{16}" placeholder="16 digit angka" required />
+            </div>
+            <div class="form-group">
+              <label>No. WhatsApp</label>
+              <input type="tel" id="p-wa" class="form-control" placeholder="08xxxxxxxxxx" required />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Alamat Email</label>
+              <input type="email" id="p-email" class="form-control" required />
+            </div>
+            <div class="form-group">
+              <label>Tempat Tugas</label>
+              <input type="text" id="p-tugas" class="form-control" required />
+            </div>
+          </div>
+
+          <!-- SELFIE OPEN KAMERA -->
+          <div class="form-group">
+            <label>Pas Foto (Selfie Open Kamera Langsung)</label>
+            <div class="media-box">
+              <video id="camera-video" class="hidden" autoplay playsinline></video>
+              <img id="foto-preview" class="hidden" alt="Preview Selfie" />
+              <canvas id="foto-canvas" class="hidden"></canvas>
+              <div style="margin-top:8px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+                <button type="button" id="btn-open-cam" class="btn btn-primary btn-sm">Buka Kamera</button>
+                <button type="button" id="btn-snap-cam" class="btn btn-success btn-sm hidden">Ambil Foto Selfie</button>
+                <button type="button" id="btn-retake-cam" class="btn btn-warning btn-sm hidden">Foto Ulang</button>
+              </div>
+              <small style="display:block;color:var(--muted);margin-top:6px;">Wajib ambil foto langsung dari kamera (tidak bisa unggah dari galeri).</small>
+            </div>
+          </div>
+
+          <!-- TANDA TANGAN DIGITAL -->
+          <div class="form-group">
+            <label>Tanda Tangan Peserta</label>
+            <div class="media-box">
+              <canvas id="ttd-canvas"></canvas>
+              <div style="margin-top:6px;text-align:right;">
+                <button type="button" id="btn-clear-ttd" class="btn btn-outline btn-sm">Hapus Tanda Tangan</button>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">Kirim Pendaftaran Peserta</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- 3. HALAMAN BUKTI PENDAFTARAN SUKSES -->
+    <div id="view-peserta-sukses" class="hidden">
+      <div class="card" style="text-align:center;">
+        <div class="badge badge-green" style="font-size:0.9rem;padding:6px 14px;">PENDAFTARAN BERHASIL</div>
+        <h2 id="sukses-nama" style="margin:12px 0 4px 0;"></h2>
+        <p id="sukses-sekolah" style="margin:0;color:var(--muted);"></p>
+        <div class="alert-box alert-success" style="text-align:left;margin-top:16px;">
+          <div><strong>ID Peserta:</strong> <span id="sukses-id"></span></div>
+          <div><strong>Waktu Daftar:</strong> <span id="sukses-waktu"></span></div>
+        </div>
+        <p style="font-size:0.85rem;color:var(--muted);">Silakan simpan atau tangkap layar (screenshot) bukti pendaftaran ini.</p>
+        <button type="button" onclick="location.reload()" class="btn btn-primary btn-block">Kembali ke Halaman Awal</button>
+      </div>
+    </div>
+
+    <!-- 4. HALAMAN PERMOHONAN PERUBAHAN (VIA LINK ADMIN PEMBANTU) -->
+    <div id="view-permohonan" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0;">Form Permohonan Perubahan Peserta</h3>
+        <div id="permohonan-status-msg" class="alert-box alert-info hidden"></div>
+
+        <form id="form-permohonan" class="hidden">
+          <div id="permohonan-npsn-wrap" class="form-group hidden">
+            <label>Masukkan NPSN Sekolah</label>
+            <div style="display:flex;gap:8px;">
+              <input type="text" id="prm-npsn-input" class="form-control" placeholder="NPSN Sekolah" />
+              <button type="button" id="btn-cari-npsn-prm" class="btn btn-outline">Cari</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Sekolah</label>
+            <input type="text" id="prm-nama-sekolah" class="form-control" readonly />
+          </div>
+          <div class="form-group">
+            <label>Pilih Peserta Terdaftar yang Ingin Dibatalkan / Diganti</label>
+            <select id="prm-target-peserta" class="form-control" required></select>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Nama Pemohon</label>
+              <input type="text" id="prm-pemohon-nama" class="form-control" required />
+            </div>
+            <div class="form-group">
+              <label>No. WA Pemohon</label>
+              <input type="tel" id="prm-pemohon-wa" class="form-control" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Alasan Perubahan Peserta</label>
+            <textarea id="prm-alasan" rows="3" class="form-control" placeholder="Contoh: Berhalangan hadir / sakit / tugas dinas luar" required></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Kirim Permohonan Perubahan</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- 5. HALAMAN LOGIN ADMIN -->
+    <div id="view-admin-login" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0;">Login Pengurus / Admin</h3>
+        <form id="form-login-admin">
+          <div class="form-group">
+            <label>Username</label>
+            <input type="text" id="adm-username" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="adm-password" class="form-control" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Masuk Dashboard</button>
+        </form>
+        <div class="footer-links" style="margin-top:16px;">
+          <a id="link-back-peserta">Kembali ke Pendaftaran Peserta</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. DASHBOARD SUPER ADMIN & ADMIN PEMBANTU -->
+    <div id="view-admin-dashboard" class="hidden">
+      <div class="card" style="padding:14px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div>
+          <strong id="adm-info-nama">Admin</strong>
+          <span id="adm-info-role" class="badge badge-blue" style="margin-left:6px;">ROLE</span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="btn-refresh-dash" class="btn btn-outline btn-sm">Refresh Data</button>
+          <button id="btn-logout-admin" class="btn btn-danger btn-sm">Keluar</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card"><h3 id="stat-terdaftar">0</h3><span>Peserta Aktif</span></div>
+        <div class="stat-card"><h3 id="stat-batal">0</h3><span>Dibatalkan</span></div>
+        <div class="stat-card"><h3 id="stat-permohonan">0</h3><span>Permohonan Pending</span></div>
+        <div class="stat-card"><h3 id="stat-sekolah">0</h3><span>Total Sekolah</span></div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="tab-peserta">Data Peserta</button>
+        <button class="tab-btn" data-tab="tab-permohonan">Permohonan & Link</button>
+        <button class="tab-btn" data-tab="tab-sekolah">Kuota Sekolah</button>
+        <button class="tab-btn superadmin-only hidden" data-tab="tab-users">Kelola Admin</button>
+        <button class="tab-btn superadmin-only hidden" data-tab="tab-tampilan">Edit Tampilan</button>
+      </div>
+
+      <!-- TAB PESERTA -->
+      <div id="tab-peserta" class="card tab-panel">
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+          <input type="text" id="filter-peserta" class="form-control" style="max-width:280px;" placeholder="Cari nama, sekolah, NIK..." />
+          <button id="btn-export-csv" class="btn btn-success btn-sm">Export CSV</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID & Waktu</th>
+                <th>Peserta</th>
+                <th>Sekolah & Tugas</th>
+                <th>Berkas</th>
+                <th>Status</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-peserta"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB PERMOHONAN & LINK -->
+      <div id="tab-permohonan" class="card tab-panel hidden">
+        <h4 style="margin-top:0;">Buat Link Permohonan Perubahan (Admin Pembantu)</h4>
+        <div class="grid-2" style="align-items:end;margin-bottom:12px;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Pilih Sekolah Tujuan Link</label>
+            <select id="select-sekolah-link" class="form-control"></select>
+          </div>
+          <button id="btn-generate-link" class="btn btn-primary">Buat Link Permohonan</button>
+        </div>
+        <div id="generated-link-box" class="alert-box alert-success hidden" style="margin-bottom:16px;">
+          <div><strong>Link Siap Dibagikan:</strong></div>
+          <input type="text" id="generated-link-url" class="form-control" style="margin:6px 0;" readonly />
+          <div style="display:flex;gap:8px;">
+            <button id="btn-copy-link" class="btn btn-outline btn-sm">Salin Link</button>
+            <a id="btn-share-wa" target="_blank" class="btn btn-success btn-sm">Kirim via WhatsApp</a>
+          </div>
+        </div>
+
+        <h4>Daftar Permohonan Masuk (Verifikasi = Otomatis Membatalkan Peserta)</h4>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Tanggal</th>
+                <th>Sekolah</th>
+                <th>Peserta Dituju</th>
+                <th>Pemohon & Alasan</th>
+                <th>Status</th>
+                <th>Verifikasi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-permohonan"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB KUOTA SEKOLAH -->
+      <div id="tab-sekolah" class="card tab-panel hidden">
+        <div class="superadmin-only hidden" style="border-bottom:1px solid #e2e8f0;padding-bottom:14px;margin-bottom:14px;">
+          <h4 style="margin-top:0;">Tambah / Edit Kuota Sekolah</h4>
+          <form id="form-sekolah" class="grid-2" style="align-items:end;">
+            <div class="form-group" style="margin:0;"><label>NPSN</label><input type="text" id="sch-npsn" class="form-control" required /></div>
+            <div class="form-group" style="margin:0;"><label>Nama Sekolah</label><input type="text" id="sch-nama" class="form-control" required /></div>
+            <div class="form-group" style="margin:0;"><label>Kuota Peserta</label><input type="number" id="sch-kuota" class="form-control" min="1" value="1" required /></div>
+            <button type="submit" class="btn btn-primary">Simpan Sekolah</button>
+          </form>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>NPSN</th><th>Nama Sekolah</th><th>Kuota</th><th>Terisi</th><th>Sisa</th><th class="superadmin-only hidden">Aksi</th></tr></thead>
+            <tbody id="tbody-sekolah"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB KELOLA ADMIN (SUPER ADMIN ONLY) -->
+      <div id="tab-users" class="card tab-panel hidden">
+        <h4 style="margin-top:0;">Tambah / Ubah Akun Pengurus</h4>
+        <form id="form-user" class="grid-2" style="align-items:end;margin-bottom:16px;">
+          <div class="form-group" style="margin:0;"><label>Username</label><input type="text" id="usr-username" class="form-control" required /></div>
+          <div class="form-group" style="margin:0;"><label>Password</label><input type="text" id="usr-password" class="form-control" required /></div>
+          <div class="form-group" style="margin:0;"><label>Nama Lengkap</label><input type="text" id="usr-nama" class="form-control" required /></div>
+          <div class="form-group" style="margin:0;">
+            <label>Role</label>
+            <select id="usr-role" class="form-control">
+              <option value="admin_pembantu">Admin Pembantu</option>
+              <option value="superadmin">Super Admin</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary" style="grid-column:span 2;">Simpan Akun</button>
+        </form>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Username</th><th>Nama</th><th>Role</th><th>Aksi</th></tr></thead>
+            <tbody id="tbody-users"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB EDIT TAMPILAN (SUPER ADMIN ONLY) -->
+      <div id="tab-tampilan" class="card tab-panel hidden">
+        <h4 style="margin-top:0;">Edit Tampilan Aplikasi (Super Admin)</h4>
+        <form id="form-tampilan">
+          <div class="grid-2">
+            <div class="form-group"><label>Judul Aplikasi</label><input type="text" id="set-judul" class="form-control" required /></div>
+            <div class="form-group"><label>Subjudul Aplikasi</label><input type="text" id="set-subjudul" class="form-control" /></div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group"><label>Warna Tema Utama</label><input type="color" id="set-tema" class="form-control" style="height:42px;" /></div>
+            <div class="form-group"><label>No. WA Karyawan / Panitia (628xxx)</label><input type="text" id="set-wa" class="form-control" /></div>
+          </div>
+
+          <div class="form-group">
+            <label>Foto Profil / Logo Aplikasi (Upload Gambar Baru atau Kosongkan)</label>
+            <input type="file" id="set-logo-file" accept="image/*" class="form-control" />
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Jenis Background Aplikasi</label>
+              <select id="set-bg-type" class="form-control">
+                <option value="color">Warna Solid</option>
+                <option value="image">Gambar Background</option>
+              </select>
+            </div>
+            <div class="form-group" id="wrap-bg-color">
+              <label>Pilih Warna Background</label>
+              <input type="color" id="set-bg-color" class="form-control" style="height:42px;" />
+            </div>
+            <div class="form-group hidden" id="wrap-bg-image">
+              <label>Upload Gambar Background Baru</label>
+              <input type="file" id="set-bg-file" accept="image/*" class="form-control" />
+            </div>
+          </div>
+
+          <hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;" />
+          <h4>Pengumuman Khusus Aplikasi Anggota</h4>
+          <div class="form-group">
+            <label>Tampilkan Pengumuman di Halaman Anggota?</label>
+            <select id="set-pgm-aktif" class="form-control">
+              <option value="true">Ya, Tampilkan</option>
+              <option value="false">Tidak (Sembunyikan)</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Judul Pengumuman</label><input type="text" id="set-pgm-judul" class="form-control" /></div>
+          <div class="form-group"><label>Isi Pengumuman</label><textarea id="set-pgm-isi" rows="3" class="form-control"></textarea></div>
+
+          <button type="submit" class="btn btn-primary btn-block">Simpan Perubahan Tampilan</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL LIHAT FOTO & TTD -->
+  <div id="modal-berkas" class="modal-backdrop hidden">
+    <div class="modal-content" style="text-align:center;">
+      <h4 id="modal-berkas-title" style="margin-top:0;">Berkas Peserta</h4>
+      <p style="font-size:0.85rem;font-weight:600;">Pas Foto Selfie</p>
+      <img id="modal-foto" src="" style="max-width:100%;max-height:260px;border-radius:10px;border:1px solid #cbd5e1;" />
+      <p style="font-size:0.85rem;font-weight:600;margin-top:12px;">Tanda Tangan</p>
+      <img id="modal-ttd" src="" style="max-width:100%;max-height:150px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;" />
+      <button onclick="document.getElementById('modal-berkas').classList.add('hidden')" class="btn btn-outline btn-block" style="margin-top:14px;">Tutup</button>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
