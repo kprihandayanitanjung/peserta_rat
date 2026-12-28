@@ -193,6 +193,31 @@ document.getElementById("form-login-peserta").addEventListener("submit", async (
   try {
     const res = await callApi({ action: "loginPeserta", namaSekolah, npsn });
     if (res.status === "quota_full") {
+      const listKontak = (res.kontakAdminList && res.kontakAdminList.length > 0)
+        ? res.kontakAdminList
+        : kontakAdminGlobal;
+
+      let waHtml = "";
+      if (listKontak.length > 0) {
+        const pesanWa = encodeURIComponent(
+          `Halo Admin, saya dari ${res.namaSekolah} (kuota terdaftar atas nama ${res.daftarNama}) ingin mengajukan perubahan peserta RAT 2026.`
+        );
+        waHtml = `
+          <div style="margin-top:10px;padding-top:10px;border-top:1px dashed #fca5a5;">
+            <div style="font-weight:700;margin-bottom:6px;">Hubungi Admin via WhatsApp:</div>
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              ${listKontak.map((c, idx) => `
+                <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;background:#fff;padding:8px 10px;border-radius:8px;border:1px solid #fecaca;">
+                  <span style="color:#1e293b;"><strong>Admin ${listKontak.length > 1 ? (idx + 1) : ""} (${c.nama})</strong>: ${c.noTampil || c.noWa}</span>
+                  <a href="https://wa.me/${c.noWa}?text=${pesanWa}" target="_blank" class="btn btn-success btn-sm">Chat WA</a>
+                </div>
+              `).join("")}
+            </div>
+          </div>`;
+      }
+      alertEl.innerHTML = `<strong>Peringatan Kuota Penuh!</strong><br>${res.message}${waHtml}`;
+      alertEl.classList.remove("hidden");
+    } {
       let waHtml = "";
       if (kontakAdminGlobal.length > 0) {
         waHtml = `<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;">` +
