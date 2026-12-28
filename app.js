@@ -1,7 +1,7 @@
 // =========================================================================
-// TEMPEL URL WEB APP GOOGLE APPS SCRIPT ANDA DI BAWAH INI:
+// PENTING: GANTI URL DI BAWAH DENGAN URL WEB APP GOOGLE SCRIPT ANDA!
 // =========================================================================
-const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzdh0mxfJ2AKUhWuAweRdMkG7TvBLYihnqOOE0mXlW03cWTuMdHx9RMEJ-ANYl0vPbtGw/exec";
+const GAS_WEB_APP_URL = "https://script.google.com/macros/s/GANTI_DENGAN_ID_DEPLOY_ANDA/exec";
 
 // STATE GLOBAL
 let appSettings = {};
@@ -21,29 +21,43 @@ if ("serviceWorker" in navigator) {
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
   deferredPrompt = e;
-  document.getElementById("pwa-install-wrap").classList.remove("hidden");
+  const wrap = document.getElementById("pwa-install-wrap");
+  if (wrap) wrap.classList.remove("hidden");
 });
-document.getElementById("btn-install-pwa").addEventListener("click", async () => {
-  if (!deferredPrompt) return;
-  deferredPrompt.prompt();
-  await deferredPrompt.userChoice;
-  deferredPrompt = null;
-  document.getElementById("pwa-install-wrap").classList.add("hidden");
-});
+const btnInstall = document.getElementById("btn-install-pwa");
+if (btnInstall) {
+  btnInstall.addEventListener("click", async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    document.getElementById("pwa-install-wrap").classList.add("hidden");
+  });
+}
 
 // HELPER API & LOADER
 function showLoader(show, text = "Memproses...") {
-  document.getElementById("loader-text").textContent = text;
-  document.getElementById("loader").classList.toggle("hidden", !show);
+  const lt = document.getElementById("loader-text");
+  const ld = document.getElementById("loader");
+  if (lt) lt.textContent = text;
+  if (ld) ld.classList.toggle("hidden", !show);
 }
 
 async function callApi(payload) {
+  if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes("GANTI_DENGAN_ID_DEPLOY_ANDA")) {
+    throw new Error("URL Web App Google Script (GAS_WEB_APP_URL) di file app.js belum diisi!");
+  }
   const res = await fetch(GAS_WEB_APP_URL, {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: JSON.stringify(payload)
   });
-  return await res.json();
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch (e) {
+    throw new Error("Respon server Google Script tidak valid. Pastikan Deployment Web App diset 'Siapa saja (Anyone)'.");
+  }
 }
 
 function showView(viewId, isWide = false) {
@@ -51,56 +65,66 @@ function showView(viewId, isWide = false) {
     "view-peserta-login", "view-peserta-form", "view-peserta-sukses",
     "view-permohonan", "view-admin-login", "view-admin-dashboard"
   ];
-  views.forEach(v => document.getElementById(v).classList.add("hidden"));
-  document.getElementById(viewId).classList.remove("hidden");
+  views.forEach(v => {
+    const el = document.getElementById(v);
+    if (el) el.classList.add("hidden");
+  });
+  const target = document.getElementById(viewId);
+  if (target) target.classList.remove("hidden");
 
   const wrapper = document.getElementById("main-wrapper");
-  wrapper.classList.toggle("narrow", !isWide);
+  if (wrapper) wrapper.classList.toggle("narrow", !isWide);
 
-  // Pengumuman 1 hanya terlihat di halaman peserta login/anggota
   const isAnggotaLogin = viewId === "view-peserta-login";
   const pgmBox = document.getElementById("pengumuman-box");
-  if (!isAnggotaLogin) {
-    pgmBox.classList.add("hidden");
-  } else if (appSettings.pengumuman_aktif === "true") {
-    pgmBox.classList.remove("hidden");
+  if (pgmBox) {
+    if (!isAnggotaLogin) {
+      pgmBox.classList.add("hidden");
+    } else if (appSettings.pengumuman_aktif === "true") {
+      pgmBox.classList.remove("hidden");
+    }
   }
 
-  // Pengumuman 2 (huruf berjalan di bawah judul) tampil di halaman peserta & permohonan
   const isAdminView = viewId === "view-admin-dashboard" || viewId === "view-admin-login";
   const pgm2Box = document.getElementById("pengumuman-2-box");
-  if (isAdminView) {
-    pgm2Box.classList.add("hidden");
-  } else if (appSettings.pengumuman2_aktif === "true" && appSettings.pengumuman2_isi) {
-    pgm2Box.classList.remove("hidden");
+  if (pgm2Box) {
+    if (isAdminView) {
+      pgm2Box.classList.add("hidden");
+    } else if (appSettings.pengumuman2_aktif === "true" && appSettings.pengumuman2_isi) {
+      pgm2Box.classList.remove("hidden");
+    }
   }
 }
 
 function applyAppearance(settings) {
   appSettings = settings || {};
-  document.getElementById("app-title").textContent = settings.judul_aplikasi || "Pendaftaran Peserta RAT 2026";
-  document.getElementById("app-subtitle").textContent = settings.subjudul || "KSP KPRI Handayani Tanjung";
+  const titleEl = document.getElementById("app-title");
+  const subEl = document.getElementById("app-subtitle");
+  if (titleEl) titleEl.textContent = settings.judul_aplikasi || "Pendaftaran Peserta RAT 2026";
+  if (subEl) subEl.textContent = settings.subjudul || "KSP KPRI Handayani Tanjung";
 
   if (settings.warna_tema) {
     document.documentElement.style.setProperty("--primary", settings.warna_tema);
   }
 
-  // Logo Utama (Paling Atas Tengah)
   const logoTopEl = document.getElementById("app-logo-top");
-  if (settings.logo_url) {
-    logoTopEl.src = settings.logo_url;
-    logoTopEl.classList.remove("hidden");
-  } else {
-    logoTopEl.classList.add("hidden");
+  if (logoTopEl) {
+    if (settings.logo_url) {
+      logoTopEl.src = settings.logo_url;
+      logoTopEl.classList.remove("hidden");
+    } else {
+      logoTopEl.classList.add("hidden");
+    }
   }
 
-  // Foto Profil
   const logoEl = document.getElementById("app-logo");
-  if (settings.foto_profil) {
-    logoEl.src = settings.foto_profil;
-    logoEl.classList.remove("hidden");
-  } else {
-    logoEl.classList.add("hidden");
+  if (logoEl) {
+    if (settings.foto_profil) {
+      logoEl.src = settings.foto_profil;
+      logoEl.classList.remove("hidden");
+    } else {
+      logoEl.classList.add("hidden");
+    }
   }
 
   if (settings.bg_type === "image" && settings.bg_value) {
@@ -110,30 +134,38 @@ function applyAppearance(settings) {
     document.body.style.backgroundColor = settings.bg_value || "#f1f5f9";
   }
 
-  // Pengumuman 1
-  document.getElementById("pengumuman-judul").textContent = settings.pengumuman_judul || "Pengumuman";
-  document.getElementById("pengumuman-isi").textContent = settings.pengumuman_isi || "";
-  const isAnggotaVisible = !document.getElementById("view-peserta-login").classList.contains("hidden");
-  document.getElementById("pengumuman-box").classList.toggle("hidden", !(isAnggotaVisible && settings.pengumuman_aktif === "true"));
+  const pgmJudul = document.getElementById("pengumuman-judul");
+  const pgmIsi = document.getElementById("pengumuman-isi");
+  const pgmBox = document.getElementById("pengumuman-box");
+  if (pgmJudul) pgmJudul.textContent = settings.pengumuman_judul || "Pengumuman";
+  if (pgmIsi) pgmIsi.textContent = settings.pengumuman_isi || "";
+  if (pgmBox) {
+    const loginView = document.getElementById("view-peserta-login");
+    const isAnggotaVisible = loginView && !loginView.classList.contains("hidden");
+    pgmBox.classList.toggle("hidden", !(isAnggotaVisible && settings.pengumuman_aktif === "true"));
+  }
 
-  // Pengumuman 2 (Huruf Berjalan di Bawah Judul)
   const pgm2TextEl = document.getElementById("pengumuman-2-text");
   const pgm2BoxEl = document.getElementById("pengumuman-2-box");
-  pgm2TextEl.textContent = settings.pengumuman2_isi || "";
-  const isAdminNow = !document.getElementById("view-admin-dashboard").classList.contains("hidden") ||
-                     !document.getElementById("view-admin-login").classList.contains("hidden");
-  pgm2BoxEl.classList.toggle("hidden", !(!isAdminNow && settings.pengumuman2_aktif === "true" && settings.pengumuman2_isi));
+  if (pgm2TextEl && pgm2BoxEl) {
+    pgm2TextEl.textContent = settings.pengumuman2_isi || "";
+    const admDash = document.getElementById("view-admin-dashboard");
+    const admLogin = document.getElementById("view-admin-login");
+    const isAdminNow = (admDash && !admDash.classList.contains("hidden")) ||
+                       (admLogin && !admLogin.classList.contains("hidden"));
+    pgm2BoxEl.classList.toggle("hidden", !(!isAdminNow && settings.pengumuman2_aktif === "true" && settings.pengumuman2_isi));
+  }
 }
 
 function renderKontakAdminPeserta() {
   const wrap = document.getElementById("peserta-kontak-admin");
   const container = document.getElementById("peserta-kontak-buttons");
+  if (!wrap || !container) return;
   if (!kontakAdminGlobal || kontakAdminGlobal.length === 0) {
     wrap.classList.add("hidden");
     return;
   }
   wrap.classList.remove("hidden");
-  // Semua nomor kontak Admin & Super Admin ditampilkan sebagai "Admin" kepada peserta
   container.innerHTML = kontakAdminGlobal.map((c, idx) =>
     `<a href="https://wa.me/${c.noWa}" target="_blank" class="btn btn-success btn-sm">Admin ${kontakAdminGlobal.length > 1 ? (idx + 1) : ""} (${c.nama})</a>`
   ).join("");
@@ -141,6 +173,7 @@ function renderKontakAdminPeserta() {
 
 function isiDroplistTempatTugas(selectedSekolah) {
   const select = document.getElementById("p-tugas");
+  if (!select) return;
   const list = Array.from(new Set([...(daftarSekolahGlobal || []), selectedSekolah].filter(Boolean)))
     .sort((a, b) => a.localeCompare(b));
   select.innerHTML = list.map(nama =>
@@ -160,10 +193,14 @@ window.addEventListener("DOMContentLoaded", async () => {
       applyAppearance(res.pengaturan);
       renderKontakAdminPeserta();
       const dl = document.getElementById("datalist-sekolah");
-      dl.innerHTML = daftarSekolahGlobal.map(n => `<option value="${n}"></option>`).join("");
+      if (dl) dl.innerHTML = daftarSekolahGlobal.map(n => `<option value="${n}"></option>`).join("");
     }
   } catch (err) {
-    console.error(err);
+    const alertEl = document.getElementById("login-peserta-alert");
+    if (alertEl) {
+      alertEl.textContent = "Gagal terhubung ke server: " + err.message;
+      alertEl.classList.remove("hidden");
+    }
   } finally {
     showLoader(false);
   }
@@ -217,17 +254,6 @@ document.getElementById("form-login-peserta").addEventListener("submit", async (
       }
       alertEl.innerHTML = `<strong>Peringatan Kuota Penuh!</strong><br>${res.message}${waHtml}`;
       alertEl.classList.remove("hidden");
-    } {
-      let waHtml = "";
-      if (kontakAdminGlobal.length > 0) {
-        waHtml = `<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;">` +
-          kontakAdminGlobal.map((c, idx) =>
-            `<a href="https://wa.me/${c.noWa}" target="_blank" class="btn btn-success btn-sm">Hubungi Admin ${kontakAdminGlobal.length > 1 ? (idx + 1) : ""} (${c.nama})</a>`
-          ).join("") +
-          `</div>`;
-      }
-      alertEl.innerHTML = `<strong>Peringatan Kuota Penuh!</strong><br>${res.message}${waHtml}`;
-      alertEl.classList.remove("hidden");
     } else if (res.status === "ok") {
       activeSekolah = res.sekolah;
       document.getElementById("form-school-name").textContent = `${activeSekolah.namaSekolah} (${activeSekolah.npsn})`;
@@ -236,9 +262,12 @@ document.getElementById("form-login-peserta").addEventListener("submit", async (
       showView("view-peserta-form");
       resizeSignatureCanvas();
     } else {
-      alertEl.textContent = res.message || "Gagal masuk.";
+      alertEl.innerHTML = `<strong>Gagal Masuk!</strong><br>${res.message || "Nama Sekolah atau NPSN tidak sesuai."}`;
       alertEl.classList.remove("hidden");
     }
+  } catch (err) {
+    alertEl.innerHTML = `<strong>Terjadi Kesalahan!</strong><br>${err.message}`;
+    alertEl.classList.remove("hidden");
   } finally {
     showLoader(false);
   }
@@ -308,6 +337,7 @@ function resizeSignatureCanvas() {
 
 function initSignaturePad() {
   const canvas = document.getElementById("ttd-canvas");
+  if (!canvas) return;
   const ctx = canvas.getContext("2d");
   let drawing = false;
 
@@ -371,6 +401,8 @@ document.getElementById("form-daftar-peserta").addEventListener("submit", async 
     } else {
       alert(res.message);
     }
+  } catch (err) {
+    alert("Gagal menyimpan pendaftaran: " + err.message);
   } finally {
     showLoader(false);
   }
@@ -404,6 +436,8 @@ async function bukaHalamanPermohonan(token) {
       document.getElementById("prm-nama-sekolah").value = res.tokenInfo.namaSekolah;
       isiDropdownTargetPeserta(res.pesertaTerdaftar);
     }
+  } catch (err) {
+    alert("Gagal memvalidasi link: " + err.message);
   } finally {
     showLoader(false);
   }
@@ -431,6 +465,8 @@ document.getElementById("btn-cari-npsn-prm").addEventListener("click", async () 
     } else {
       alert(res.message);
     }
+  } catch (err) {
+    alert("Gagal mencari NPSN: " + err.message);
   } finally {
     showLoader(false);
   }
@@ -461,6 +497,8 @@ document.getElementById("form-permohonan").addEventListener("submit", async (e) 
     } else {
       alert(res.message);
     }
+  } catch (err) {
+    alert("Gagal mengirim permohonan: " + err.message);
   } finally {
     showLoader(false);
   }
@@ -488,6 +526,8 @@ document.getElementById("form-login-admin").addEventListener("submit", async (e)
     } else {
       alert(res.message);
     }
+  } catch (err) {
+    alert("Gagal login Admin: " + err.message);
   } finally {
     showLoader(false);
   }
@@ -532,7 +572,6 @@ async function loadAdminDashboard() {
     const isSuper = res.user.role === "superadmin";
     document.querySelectorAll(".superadmin-only").forEach(el => el.classList.toggle("hidden", !isSuper));
 
-    // Statistik
     document.getElementById("stat-terdaftar").textContent = res.peserta.filter(p => p.Status === "Terdaftar").length;
     document.getElementById("stat-batal").textContent = res.peserta.filter(p => p.Status === "Dibatalkan").length;
     document.getElementById("stat-permohonan").textContent = res.permohonan.filter(p => p.Status_Permohonan === "Menunggu Verifikasi").length;
@@ -543,14 +582,16 @@ async function loadAdminDashboard() {
     renderTabelSekolah(res.sekolah);
     isiDropdownSekolahLink(res.sekolah);
 
-    // Kontak Admin & Super Admin
-    document.getElementById("my-wa-input").value = res.user.noWa || "";
+    const myWaInput = document.getElementById("my-wa-input");
+    if (myWaInput) myWaInput.value = res.user.noWa || "";
     renderTabelKontakAdmin(res.kontakAdmins || []);
 
     if (isSuper) {
       renderTabelUsers(res.users);
       isiFormPengaturan(res.pengaturan);
     }
+  } catch (err) {
+    alert("Gagal memuat dashboard: " + err.message);
   } finally {
     showLoader(false);
   }
@@ -558,6 +599,7 @@ async function loadAdminDashboard() {
 
 function renderTabelKontakAdmin(list) {
   const tbody = document.getElementById("tbody-kontak-admin");
+  if (!tbody) return;
   tbody.innerHTML = list.map(u => {
     const waClean = String(u.noWa || "").replace(/[^0-9]/g, "");
     const waFormatted = waClean.startsWith("0") ? "62" + waClean.substring(1) : waClean;
@@ -578,21 +620,26 @@ function renderTabelKontakAdmin(list) {
   }).join("");
 }
 
-document.getElementById("form-my-wa").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  showLoader(true, "Menyimpan nomor WA...");
-  try {
-    const res = await callApi({
-      action: "updateMyWa",
-      sessionToken: adminSessionToken,
-      noWa: document.getElementById("my-wa-input").value.trim()
-    });
-    alert(res.message);
-    if (res.status === "ok") loadAdminDashboard();
-  } finally {
-    showLoader(false);
-  }
-});
+const formMyWa = document.getElementById("form-my-wa");
+if (formMyWa) {
+  formMyWa.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    showLoader(true, "Menyimpan nomor WA...");
+    try {
+      const res = await callApi({
+        action: "updateMyWa",
+        sessionToken: adminSessionToken,
+        noWa: document.getElementById("my-wa-input").value.trim()
+      });
+      alert(res.message);
+      if (res.status === "ok") loadAdminDashboard();
+    } catch (err) {
+      alert("Gagal menyimpan WA: " + err.message);
+    } finally {
+      showLoader(false);
+    }
+  });
+}
 
 function renderTabelPeserta(list) {
   const keyword = document.getElementById("filter-peserta").value.trim().toLowerCase();
@@ -646,6 +693,8 @@ window.batalkanPesertaPrompt = async (idPeserta, nama) => {
     });
     alert(res.message);
     if (res.status === "ok") loadAdminDashboard();
+  } catch (err) {
+    alert("Gagal membatalkan: " + err.message);
   } finally {
     showLoader(false);
   }
@@ -688,6 +737,8 @@ document.getElementById("btn-generate-link").addEventListener("click", async () 
     } else {
       alert(res.message);
     }
+  } catch (err) {
+    alert("Gagal membuat link: " + err.message);
   } finally {
     showLoader(false);
   }
@@ -737,6 +788,8 @@ window.verifikasiPermohonan = async (idPermohonan, keputusan) => {
     const res = await callApi({ action: "verifikasiPermohonan", sessionToken: adminSessionToken, idPermohonan, keputusan });
     alert(res.message);
     if (res.status === "ok") loadAdminDashboard();
+  } catch (err) {
+    alert("Gagal verifikasi: " + err.message);
   } finally {
     showLoader(false);
   }
@@ -773,6 +826,8 @@ window.hapusSekolah = async (npsn) => {
     const res = await callApi({ action: "deleteSekolah", sessionToken: adminSessionToken, npsn });
     alert(res.message);
     loadAdminDashboard();
+  } catch (err) {
+    alert("Gagal menghapus sekolah: " + err.message);
   } finally {
     showLoader(false);
   }
@@ -792,6 +847,8 @@ document.getElementById("form-sekolah").addEventListener("submit", async (e) => 
     alert(res.message);
     e.target.reset();
     loadAdminDashboard();
+  } catch (err) {
+    alert("Gagal menyimpan sekolah: " + err.message);
   } finally {
     showLoader(false);
   }
@@ -828,6 +885,8 @@ window.hapusUser = async (username) => {
     const res = await callApi({ action: "deleteUser", sessionToken: adminSessionToken, username });
     alert(res.message);
     loadAdminDashboard();
+  } catch (err) {
+    alert("Gagal menghapus akun: " + err.message);
   } finally {
     showLoader(false);
   }
@@ -849,6 +908,8 @@ document.getElementById("form-user").addEventListener("submit", async (e) => {
     alert(res.message);
     e.target.reset();
     loadAdminDashboard();
+  } catch (err) {
+    alert("Gagal menyimpan akun: " + err.message);
   } finally {
     showLoader(false);
   }
@@ -927,6 +988,8 @@ document.getElementById("form-tampilan").addEventListener("submit", async (e) =>
       document.getElementById("set-logo-file").value = "";
       document.getElementById("set-bg-file").value = "";
     }
+  } catch (err) {
+    alert("Gagal menyimpan tampilan: " + err.message);
   } finally {
     showLoader(false);
   }
