@@ -8,24 +8,62 @@
   <meta name="theme-color" content="#0f766e" />
   <link rel="stylesheet" href="./style.css" />
 </head>
-<body>
+<body class="landing-mode">
   <div id="loader" class="loader-overlay hidden">
     <div class="spinner"></div>
     <p id="loader-text" style="margin-top:10px;font-weight:600;">Memproses...</p>
   </div>
 
-  <div id="main-wrapper" class="app-container narrow">
+  <!-- 0. HALAMAN PERTAMA FULL LAYAR HP -->
+  <div id="view-landing" class="landing-screen">
+    <!-- ATAS: LOGO & JUDUL -->
+    <div class="landing-top">
+      <img id="landing-logo-top" class="top-logo hidden" src="" alt="Logo Aplikasi" />
+      <img id="landing-logo-profil" class="profile-logo hidden" src="" alt="Foto Profil" />
+      <h1 id="landing-title">Pendaftaran Peserta RAT 2026</h1>
+      <p id="landing-subtitle">KSP KPRI Handayani Tanjung</p>
+      <div id="landing-pwa-wrap" class="hidden" style="margin-top:8px;">
+        <button id="btn-install-pwa-landing" class="btn btn-outline btn-sm" style="background:rgba(255,255,255,0.92);">Install Aplikasi di HP / PC</button>
+      </div>
+    </div>
+
+    <!-- TENGAH: RUANG KOSONG AGAR GAMBAR FULL LAYAR TERLIHAT JELAS -->
+    <div class="landing-spacer"></div>
+
+    <!-- BAWAH: RUNNING TEXT -> PENGUMUMAN TRANSPARAN -> TOMBOL MASUK -->
+    <div class="landing-bottom">
+      <!-- DI ATAS AREA PENGUMUMAN: RUNNING TEXT LATAR MERAH TULISAN PUTIH -->
+      <div id="landing-marquee-box" class="marquee-banner hidden" style="margin-top:0;margin-bottom:10px;">
+        <div class="marquee-track">
+          <span id="landing-marquee-text"></span>
+        </div>
+      </div>
+
+      <!-- DI ATAS TOMBOL MASUK: PENGUMUMAN LATAR TRANSPARAN TULISAN JELAS -->
+      <div id="landing-pengumuman-box" class="landing-announcement hidden">
+        <h4 id="landing-pengumuman-judul"></h4>
+        <p id="landing-pengumuman-isi"></p>
+      </div>
+
+      <!-- PALING BAWAH LAYAR: TOMBOL MASUK AKUN (PESERTA / ADMIN) -->
+      <div class="landing-actions">
+        <button type="button" id="btn-enter-peserta" class="btn btn-primary landing-btn">Masuk Peserta</button>
+        <button type="button" id="btn-enter-admin" class="btn btn-glass landing-btn">Masuk Admin</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HALAMAN FORM & DASHBOARD -->
+  <div id="main-wrapper" class="app-container narrow hidden">
     <!-- HEADER DINAMIS -->
     <div class="header-card">
-      <!-- LOGO UTAMA: POSISI PALING ATAS TENGAH -->
       <img id="app-logo-top" class="top-logo hidden" src="" alt="Logo Aplikasi" />
-      <!-- FOTO PROFIL -->
       <img id="app-logo" class="profile-logo hidden" src="" alt="Foto Profil" />
 
       <h1 id="app-title">Pendaftaran Peserta RAT 2026</h1>
       <p id="app-subtitle">KSP KPRI Handayani Tanjung</p>
 
-      <!-- PENGUMUMAN KE-2: HURUF BERJALAN, BACKGROUND MERAH, TEKS PUTIH, DI BAWAH JUDUL -->
+      <!-- RUNNING TEXT DI BAWAH JUDUL -->
       <div id="pengumuman-2-box" class="marquee-banner hidden">
         <div class="marquee-track">
           <span id="pengumuman-2-text"></span>
@@ -38,15 +76,17 @@
     </div>
 
     <!-- 1. HALAMAN LOGIN PESERTA -->
-    <div id="view-peserta-login">
-      <!-- PENGUMUMAN 1 KHUSUS ANGGOTA -->
+    <div id="view-peserta-login" class="hidden">
       <div id="pengumuman-box" class="announcement-box hidden">
         <h4 id="pengumuman-judul">Pengumuman</h4>
         <p id="pengumuman-isi"></p>
       </div>
 
       <div class="card">
-        <h3 style="margin-top:0;">Masuk Pendaftaran Peserta</h3>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h3 style="margin:0;">Masuk Pendaftaran Peserta</h3>
+          <button type="button" id="btn-peserta-to-landing" class="btn btn-outline btn-sm">Beranda</button>
+        </div>
         <p style="font-size:0.88rem;color:var(--muted);margin-bottom:16px;">
           Masukkan <strong>Nama Sekolah</strong> dan <strong>NPSN</strong> untuk memulai pendaftaran sesuai kuota sekolah.
         </p>
@@ -110,7 +150,6 @@
             </div>
             <div class="form-group">
               <label>Tempat Tugas</label>
-              <!-- TEMPAT TUGAS DROPLIST -->
               <select id="p-tugas" class="form-control" required></select>
             </div>
           </div>
@@ -220,7 +259,7 @@
           <button type="submit" class="btn btn-primary btn-block">Masuk Dashboard</button>
         </form>
         <div class="footer-links" style="margin-top:16px;">
-          <a id="link-back-peserta">Kembali ke Pendaftaran Peserta</a>
+          <a id="link-back-peserta">Kembali ke Halaman Awal</a>
         </div>
       </div>
     </div>
@@ -333,7 +372,7 @@
         </div>
       </div>
 
-      <!-- TAB KONTAK ADMIN & SUPER ADMIN (DAPAT DIAKSES ADMIN & SUPER ADMIN) -->
+      <!-- TAB KONTAK ADMIN & SUPER ADMIN -->
       <div id="tab-kontak-admin" class="card tab-panel hidden">
         <h4 style="margin-top:0;">Nomor WA Saya (Tampil sebagai "Admin" di Akun Peserta)</h4>
         <form id="form-my-wa" class="grid-2" style="align-items:end;margin-bottom:18px;">
@@ -394,6 +433,11 @@
             <div class="form-group"><label>No. WA Admin Cadangan (628xxx)</label><input type="text" id="set-wa" class="form-control" /></div>
           </div>
 
+          <div class="form-group">
+            <label>Gambar Full Layar Pembuka (Halaman Pertama HP)</label>
+            <input type="file" id="set-landing-bg-file" accept="image/*" class="form-control" />
+          </div>
+
           <div class="grid-2">
             <div class="form-group">
               <label>Logo Aplikasi (Posisi Paling Atas Tengah)</label>
@@ -407,7 +451,7 @@
 
           <div class="grid-2">
             <div class="form-group">
-              <label>Jenis Background Aplikasi</label>
+              <label>Background Halaman Dalam (Form & Admin)</label>
               <select id="set-bg-type" class="form-control">
                 <option value="color">Warna Solid</option>
                 <option value="image">Gambar Background</option>
@@ -424,28 +468,28 @@
           </div>
 
           <hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;" />
-          <h4>Pengumuman Ke-1 (Kotak Informasi Khusus Aplikasi Anggota)</h4>
+          <h4>Pengumuman (Latar Transparan di Atas Tombol Masuk)</h4>
           <div class="form-group">
-            <label>Tampilkan Pengumuman Ke-1?</label>
+            <label>Tampilkan Pengumuman?</label>
             <select id="set-pgm-aktif" class="form-control">
               <option value="true">Ya, Tampilkan</option>
               <option value="false">Tidak (Sembunyikan)</option>
             </select>
           </div>
-          <div class="form-group"><label>Judul Pengumuman Ke-1</label><input type="text" id="set-pgm-judul" class="form-control" /></div>
-          <div class="form-group"><label>Isi Pengumuman Ke-1</label><textarea id="set-pgm-isi" rows="3" class="form-control"></textarea></div>
+          <div class="form-group"><label>Judul Pengumuman</label><input type="text" id="set-pgm-judul" class="form-control" /></div>
+          <div class="form-group"><label>Isi Pengumuman</label><textarea id="set-pgm-isi" rows="3" class="form-control"></textarea></div>
 
           <hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;" />
-          <h4>Pengumuman Ke-2 (Huruf Berjalan - Background Merah, Teks Putih di Bawah Judul)</h4>
+          <h4>Running Text (Latar Merah - Tulisan Putih di Atas Pengumuman)</h4>
           <div class="form-group">
-            <label>Tampilkan Pengumuman Berjalan?</label>
+            <label>Tampilkan Running Text?</label>
             <select id="set-pgm2-aktif" class="form-control">
               <option value="true">Ya, Tampilkan</option>
               <option value="false">Tidak (Sembunyikan)</option>
             </select>
           </div>
           <div class="form-group">
-            <label>Teks Pengumuman Berjalan</label>
+            <label>Teks Running Text</label>
             <input type="text" id="set-pgm2-isi" class="form-control" placeholder="Masukkan teks pengumuman berjalan..." />
           </div>
 
