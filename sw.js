@@ -1,4 +1,4 @@
-const CACHE_NAME = "rat-handayani-2026-v6";
+const CACHE_NAME = "rat-handayani-2026-v7";
 const ASSETS = ["./", "./index.html", "./style.css?v=6", "./app.js?v=6", "./manifest.json"];
 
 self.addEventListener("install", (e) => {
