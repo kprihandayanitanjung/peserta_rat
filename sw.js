@@ -1,5 +1,5 @@
-const CACHE_NAME = "rat-handayani-2026-v7";
-const ASSETS = ["./", "./index.html", "./style.css?v=7", "./app.js?v=7", "./manifest.json"];
+const CACHE_NAME = "rat-handayani-2026-v8";
+const ASSETS = ["./", "./index.html", "./style.css?v=8", "./app.js?v=8", "./manifest.json"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(
