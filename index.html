@@ -339,9 +339,16 @@
 
         <div style="text-align:center;margin-bottom:14px;">
           <div id="qr-reader" class="hidden"></div>
+          <div id="scan-status-hint" class="hidden" style="margin-top:8px;font-size:0.84rem;color:var(--primary);font-weight:600;">
+            Kamera aktif — arahkan horizontal ke Barcode Batang atau QR Code (pastikan cukup cahaya).
+          </div>
           <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px;">
             <button type="button" id="btn-start-scan" class="btn btn-primary">Buka Kamera Scanner</button>
             <button type="button" id="btn-stop-scan" class="btn btn-danger hidden">Matikan Kamera</button>
+            <label class="btn btn-outline" style="margin:0;cursor:pointer;">
+              Scan dari Foto / Screenshot
+              <input type="file" id="scan-file-input" accept="image/*" class="hidden" />
+            </label>
           </div>
         </div>
 
