@@ -1,5 +1,5 @@
-const CACHE_NAME = "rat-handayani-2026-v5";
-const ASSETS = ["./", "./index.html", "./style.css", "./app.js", "./manifest.json"];
+const CACHE_NAME = "rat-handayani-2026-v6";
+const ASSETS = ["./", "./index.html", "./style.css?v=6", "./app.js?v=6", "./manifest.json"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(
@@ -18,7 +18,7 @@ self.addEventListener("activate", (e) => {
 });
 
 self.addEventListener("fetch", (e) => {
-  if (e.request.method !== "GET" || e.request.url.includes("script.google.com")) {
+  if (e.request.method !== "GET" || !e.request.url.startsWith(self.location.origin)) {
     return;
   }
   e.respondWith(
