@@ -14,41 +14,39 @@
     <p id="loader-text" style="margin-top:10px;font-weight:600;">Memproses...</p>
   </div>
 
-  <!-- 0. HALAMAN PERTAMA FULL LAYAR HP -->
+  <!-- BACKGROUND HALAMAN DALAM (JIKA BERUPA GAMBAR) -->
+  <img id="app-bg-img" class="fullscreen-bg-img hidden" src="" referrerpolicy="no-referrer" alt="" />
+
+  <!-- 0. HALAMAN PERTAMA FULL LAYAR HP (TANPA LOGO, JUDUL, NAMA KOPERASI) -->
   <div id="view-landing" class="landing-screen">
-    <!-- ATAS: LOGO & JUDUL -->
-    <div class="landing-top">
-      <img id="landing-logo-top" class="top-logo hidden" src="" alt="Logo Aplikasi" />
-      <img id="landing-logo-profil" class="profile-logo hidden" src="" alt="Foto Profil" />
-      <h1 id="landing-title">Pendaftaran Peserta RAT 2026</h1>
-      <p id="landing-subtitle">KSP KPRI Handayani Tanjung</p>
-      <div id="landing-pwa-wrap" class="hidden" style="margin-top:8px;">
-        <button id="btn-install-pwa-landing" class="btn btn-outline btn-sm" style="background:rgba(255,255,255,0.92);">Install Aplikasi di HP / PC</button>
-      </div>
+    <img id="landing-bg-img" class="fullscreen-bg-img hidden" src="" referrerpolicy="no-referrer" alt="Layar Pembuka" />
+
+    <div id="landing-pwa-wrap" class="landing-pwa-float hidden">
+      <button id="btn-install-pwa-landing" class="btn btn-outline btn-sm" style="background:rgba(255,255,255,0.92);">Install App</button>
     </div>
 
-    <!-- TENGAH: RUANG KOSONG AGAR GAMBAR FULL LAYAR TERLIHAT JELAS -->
     <div class="landing-spacer"></div>
 
-    <!-- BAWAH: RUNNING TEXT -> PENGUMUMAN TRANSPARAN -> TOMBOL MASUK -->
+    <!-- BAWAH: RUNNING TEXT -> PENGUMUMAN TRANSPARAN -> TULISAN MASUK -->
     <div class="landing-bottom">
       <!-- DI ATAS AREA PENGUMUMAN: RUNNING TEXT LATAR MERAH TULISAN PUTIH -->
-      <div id="landing-marquee-box" class="marquee-banner hidden" style="margin-top:0;margin-bottom:10px;">
+      <div id="landing-marquee-box" class="marquee-banner hidden" style="margin-top:0;margin-bottom:12px;">
         <div class="marquee-track">
           <span id="landing-marquee-text"></span>
         </div>
       </div>
 
-      <!-- DI ATAS TOMBOL MASUK: PENGUMUMAN LATAR TRANSPARAN TULISAN JELAS -->
+      <!-- DI ATAS TOMBOL MASUK: PENGUMUMAN TANPA BACKGROUND (MELAYANG) -->
       <div id="landing-pengumuman-box" class="landing-announcement hidden">
         <h4 id="landing-pengumuman-judul"></h4>
         <p id="landing-pengumuman-isi"></p>
       </div>
 
-      <!-- PALING BAWAH LAYAR: TOMBOL MASUK AKUN (PESERTA / ADMIN) -->
+      <!-- PALING BAWAH LAYAR: CUKUP TULISAN MASUK PESERTA / ADMIN TANPA KOTAK -->
       <div class="landing-actions">
-        <button type="button" id="btn-enter-peserta" class="btn btn-primary landing-btn">Masuk Peserta</button>
-        <button type="button" id="btn-enter-admin" class="btn btn-glass landing-btn">Masuk Admin</button>
+        <button type="button" id="btn-enter-peserta" class="landing-text-btn">Masuk Peserta</button>
+        <span class="landing-divider">|</span>
+        <button type="button" id="btn-enter-admin" class="landing-text-btn">Masuk Admin</button>
       </div>
     </div>
   </div>
@@ -57,8 +55,8 @@
   <div id="main-wrapper" class="app-container narrow hidden">
     <!-- HEADER DINAMIS -->
     <div class="header-card">
-      <img id="app-logo-top" class="top-logo hidden" src="" alt="Logo Aplikasi" />
-      <img id="app-logo" class="profile-logo hidden" src="" alt="Foto Profil" />
+      <img id="app-logo-top" class="top-logo hidden" src="" referrerpolicy="no-referrer" alt="Logo Aplikasi" />
+      <img id="app-logo" class="profile-logo hidden" src="" referrerpolicy="no-referrer" alt="Foto Profil" />
 
       <h1 id="app-title">Pendaftaran Peserta RAT 2026</h1>
       <p id="app-subtitle">KSP KPRI Handayani Tanjung</p>
@@ -105,7 +103,6 @@
 
         <div id="login-peserta-alert" class="alert-box alert-danger hidden"></div>
 
-        <!-- KONTAK ADMIN UNTUK PESERTA (SEMUA TERTULIS SEBAGAI ADMIN) -->
         <div id="peserta-kontak-admin" class="admin-contact-box hidden">
           <div style="font-size:0.85rem;font-weight:700;color:#166534;">Butuh bantuan atau perubahan peserta? Hubungi Admin:</div>
           <div id="peserta-kontak-buttons" class="admin-contact-list"></div>
@@ -154,7 +151,6 @@
             </div>
           </div>
 
-          <!-- SELFIE OPEN KAMERA -->
           <div class="form-group">
             <label>Pas Foto (Selfie Open Kamera Langsung)</label>
             <div class="media-box">
@@ -170,7 +166,6 @@
             </div>
           </div>
 
-          <!-- TANDA TANGAN DIGITAL -->
           <div class="form-group">
             <label>Tanda Tangan Peserta</label>
             <div class="media-box">
@@ -201,7 +196,7 @@
       </div>
     </div>
 
-    <!-- 4. HALAMAN PERMOHONAN PERUBAHAN (VIA LINK ADMIN PEMBANTU) -->
+    <!-- 4. HALAMAN PERMOHONAN PERUBAHAN -->
     <div id="view-permohonan" class="hidden">
       <div class="card">
         <h3 style="margin-top:0;">Form Permohonan Perubahan Peserta</h3>
@@ -425,8 +420,8 @@
         <h4 style="margin-top:0;">Edit Tampilan Aplikasi (Super Admin)</h4>
         <form id="form-tampilan">
           <div class="grid-2">
-            <div class="form-group"><label>Judul Aplikasi</label><input type="text" id="set-judul" class="form-control" required /></div>
-            <div class="form-group"><label>Subjudul Aplikasi</label><input type="text" id="set-subjudul" class="form-control" /></div>
+            <div class="form-group"><label>Judul Aplikasi (Halaman Dalam)</label><input type="text" id="set-judul" class="form-control" required /></div>
+            <div class="form-group"><label>Subjudul Aplikasi (Halaman Dalam)</label><input type="text" id="set-subjudul" class="form-control" /></div>
           </div>
           <div class="grid-2">
             <div class="form-group"><label>Warna Tema Utama</label><input type="color" id="set-tema" class="form-control" style="height:42px;" /></div>
@@ -440,11 +435,11 @@
 
           <div class="grid-2">
             <div class="form-group">
-              <label>Logo Aplikasi (Posisi Paling Atas Tengah)</label>
+              <label>Logo Aplikasi (Halaman Dalam)</label>
               <input type="file" id="set-logo-top-file" accept="image/*" class="form-control" />
             </div>
             <div class="form-group">
-              <label>Foto Profil (Bulat di Atas Judul)</label>
+              <label>Foto Profil (Halaman Dalam)</label>
               <input type="file" id="set-logo-file" accept="image/*" class="form-control" />
             </div>
           </div>
@@ -468,7 +463,7 @@
           </div>
 
           <hr style="border:none;border-top:1px solid #e2e8f0;margin:16px 0;" />
-          <h4>Pengumuman (Latar Transparan di Atas Tombol Masuk)</h4>
+          <h4>Pengumuman (Melayang Tanpa Latar di Layar Awal)</h4>
           <div class="form-group">
             <label>Tampilkan Pengumuman?</label>
             <select id="set-pgm-aktif" class="form-control">
@@ -504,9 +499,9 @@
     <div class="modal-content" style="text-align:center;">
       <h4 id="modal-berkas-title" style="margin-top:0;">Berkas Peserta</h4>
       <p style="font-size:0.85rem;font-weight:600;">Pas Foto Selfie</p>
-      <img id="modal-foto" src="" style="max-width:100%;max-height:260px;border-radius:10px;border:1px solid #cbd5e1;" />
+      <img id="modal-foto" src="" referrerpolicy="no-referrer" style="max-width:100%;max-height:260px;border-radius:10px;border:1px solid #cbd5e1;" />
       <p style="font-size:0.85rem;font-weight:600;margin-top:12px;">Tanda Tangan</p>
-      <img id="modal-ttd" src="" style="max-width:100%;max-height:150px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;" />
+      <img id="modal-ttd" src="" referrerpolicy="no-referrer" style="max-width:100%;max-height:150px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;" />
       <button onclick="document.getElementById('modal-berkas').classList.add('hidden')" class="btn btn-outline btn-block" style="margin-top:14px;">Tutup</button>
     </div>
   </div>
