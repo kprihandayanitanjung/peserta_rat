@@ -1,4 +1,4 @@
-// =========================================================================
+/ =========================================================================
 // URL WEB APP GOOGLE SCRIPT
 // =========================================================================
 const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzP2KG1_St4Rl5xp3w18LU9rYlrN73dFnAkk_pnBlMFNUi9frZ6mBMvD1AYZ_Fi-CwNFw/exec";
@@ -15,6 +15,7 @@ let deferredPrompt = null;
 let activeKartuData = null;
 let kartuPollTimer = null;
 let html5QrScanner = null;
+let isProcessingScan = false;
 
 // REGISTER SERVICE WORKER & PWA INSTALL
 if ("serviceWorker" in navigator) {
@@ -335,7 +336,6 @@ document.getElementById("form-login-peserta").addEventListener("submit", async (
       document.getElementById("form-quota-badge").textContent = `Sisa Kuota: ${activeSekolah.sisaKuota} dari ${activeSekolah.kuota}`;
       isiDroplistTempatTugas(activeSekolah.namaSekolah);
 
-      // Tampilkan pilihan transport Perorangan/Kolektif jika kuota > 1
       const wrapTransport = document.getElementById("wrap-pilihan-transport");
       if (wrapTransport) {
         wrapTransport.classList.toggle("hidden", !(activeSekolah.kuota > 1));
@@ -359,7 +359,6 @@ document.getElementById("btn-back-login").addEventListener("click", () => {
   showView("view-peserta-login");
 });
 
-// BUKA KEMBALI KARTU PESERTA VIA NIK ATAU ID
 document.getElementById("btn-cek-kartu").addEventListener("click", async () => {
   const query = document.getElementById("cek-kartu-input").value.trim();
   if (!query) return alert("Masukkan NIK atau ID Peserta Anda.");
@@ -378,7 +377,6 @@ document.getElementById("btn-cek-kartu").addEventListener("click", async () => {
   }
 });
 
-// UPLOAD FOTO GALERI & PREVIEW
 document.getElementById("p-foto-file").addEventListener("change", async (e) => {
   const file = e.target.files[0];
   if (!file) {
@@ -473,7 +471,6 @@ document.getElementById("form-daftar-peserta").addEventListener("submit", async 
     });
 
     if (res.status === "ok") {
-      // Gunakan foto lokal sementara agar instan tampil sebelum link Drive dimuat
       if (!res.data.urlFoto) res.data.urlFoto = uploadedFotoBase64;
       localStorage.setItem("rat_last_id", res.data.idPeserta);
       tampilkanKartuPeserta(res.data);
@@ -502,7 +499,6 @@ function tampilkanKartuPeserta(data) {
   const wrapSelesai = document.getElementById("wrap-transport-selesai");
 
   if (data.statusRegistrasi !== "Sudah Hadir") {
-    // TAHAP 1: BARCODE BATANG (CODE 128)
     bannerEl.className = "badge badge-blue";
     bannerEl.textContent = "TAHAP 1: TUNJUKKAN BARCODE BATANG SAAT REGISTRASI KEHADIRAN";
     wrapBatang.classList.remove("hidden");
@@ -522,7 +518,6 @@ function tampilkanKartuPeserta(data) {
       });
     }
   } else {
-    // TAHAP 2: SUDAH REGISTRASI HADIR -> BERUBAH MENJADI BARCODE KOTAK (QR CODE)
     wrapBatang.classList.add("hidden");
     wrapKotak.classList.remove("hidden");
 
@@ -556,7 +551,6 @@ function tampilkanKartuPeserta(data) {
     }
   }
 
-  // Polling otomatis tiap 6 detik agar layar peserta otomatis berubah ke Barcode Kotak begitu discan Admin
   stopKartuPolling();
   if (data.statusTransport !== "Sudah Diambil") {
     kartuPollTimer = setInterval(async () => {
@@ -568,7 +562,7 @@ function tampilkanKartuPeserta(data) {
             tampilkanKartuPeserta(d);
           }
         }
-      } catch (e) { /* abaikan polling error sementara */ }
+      } catch (e) {}
     }, 6000);
   }
 }
@@ -600,7 +594,7 @@ document.getElementById("btn-sukses-kembali").addEventListener("click", () => {
 });
 
 // =========================================================================
-// LOGIKA HALAMAN PERMOHONAN PERUBAHAN (LINK DARI ADMIN PEMBANTU)
+// LOGIKA HALAMAN PERMOHONAN PERUBAHAN
 // =========================================================================
 let activePermohonanToken = "";
 let activePermohonanNpsn = "";
@@ -733,7 +727,6 @@ document.getElementById("btn-logout-admin").addEventListener("click", () => {
 
 document.getElementById("btn-refresh-dash").addEventListener("click", loadAdminDashboard);
 
-// TABS
 document.querySelectorAll(".tab-btn").forEach(btn => {
   btn.addEventListener("click", () => {
     if (btn.dataset.tab !== "tab-scan") stopAdminScanner();
@@ -744,10 +737,7 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
   });
 });
 
-// SCANNER KAMERA ADMIN (HTML5-QRCODE)
 // SCANNER KAMERA ADMIN (OPTIMAL CODE 128 BARCODE BATANG & QR CODE)
-let isProcessingScan = false;
-
 function createQrInstance() {
   const formats = (typeof Html5QrcodeSupportedFormats !== "undefined")
     ? [Html5QrcodeSupportedFormats.CODE_128, Html5QrcodeSupportedFormats.QR_CODE]
@@ -761,12 +751,8 @@ function createQrInstance() {
 
 async function stopAdminScanner() {
   if (html5QrScanner) {
-    try {
-      await html5QrScanner.stop();
-    } catch (e) {}
-    try {
-      await html5QrScanner.clear();
-    } catch (e) {}
+    try { await html5QrScanner.stop(); } catch (e) {}
+    try { await html5QrScanner.clear(); } catch (e) {}
     html5QrScanner = null;
   }
   const qrEl = document.getElementById("qr-reader");
@@ -795,8 +781,6 @@ document.getElementById("btn-start-scan").addEventListener("click", async () => 
 
   try {
     html5QrScanner = createQrInstance();
-
-    // Pilih kamera belakang di HP, atau webcam pertama di PC
     let cameraConfig = { facingMode: "environment" };
     try {
       const cameras = await Html5Qrcode.getCameras();
@@ -825,7 +809,6 @@ document.getElementById("btn-start-scan").addEventListener("click", async () => 
 
 document.getElementById("btn-stop-scan").addEventListener("click", stopAdminScanner);
 
-// CADANGAN: SCAN DARI FOTO / SCREENSHOT KARTU
 const scanFileInput = document.getElementById("scan-file-input");
 if (scanFileInput) {
   scanFileInput.addEventListener("change", async (e) => {
@@ -846,35 +829,6 @@ if (scanFileInput) {
     }
   });
 }
-
-document.getElementById("btn-scan-manual").addEventListener("click", () => {
-  const kode = document.getElementById("scan-manual-input").value.trim();
-  if (!kode) return alert("Masukkan kode barcode terlebih dahulu.");
-  prosesHasilScanKode(kode);
-});
-  const qrEl = document.getElementById("qr-reader");
-  qrEl.classList.remove("hidden");
-  document.getElementById("btn-start-scan").classList.add("hidden");
-  document.getElementById("btn-stop-scan").classList.remove("hidden");
-  document.getElementById("scan-result-box").classList.add("hidden");
-
-  try {
-    html5QrScanner = new Html5Qrcode("qr-reader");
-    await html5QrScanner.start(
-      { facingMode: "environment" },
-      { fps: 10, qrbox: { width: 260, height: 170 } },
-      async (decodedText) => {
-        await stopAdminScanner();
-        prosesHasilScanKode(decodedText);
-      }
-    );
-  } catch (err) {
-    alert("Gagal membuka kamera scanner: " + err);
-    stopAdminScanner();
-  }
-});
-
-document.getElementById("btn-stop-scan").addEventListener("click", stopAdminScanner);
 
 document.getElementById("btn-scan-manual").addEventListener("click", () => {
   const kode = document.getElementById("scan-manual-input").value.trim();
@@ -903,7 +857,6 @@ async function prosesHasilScanKode(kode) {
 
     resultBox.classList.remove("hidden");
 
-    // 1. REGISTRASI BERHASIL
     if (res.status === "registrasi_ok") {
       const p = res.peserta;
       resultBox.className = "scan-result-card alert-success";
@@ -924,14 +877,12 @@ async function prosesHasilScanKode(kode) {
       return;
     }
 
-    // 2. SUDAH REGISTRASI SEBELUMNYA
     if (res.status === "already_registered") {
       resultBox.className = "scan-result-card alert-danger";
       resultBox.innerHTML = `<strong>SUDAH REGISTRASI!</strong><br>${res.message}`;
       return;
     }
 
-    // 3. SUDAH MENERIMA DANA TRANSPORT (SCAN BERULANG / SUDAH DIAMBIL KOLEKTIF)
     if (res.status === "already_paid") {
       const p = res.peserta;
       resultBox.className = "scan-result-card alert-danger";
@@ -947,14 +898,12 @@ async function prosesHasilScanKode(kode) {
       return;
     }
 
-    // 4. BELUM REGISTRASI HADIR SAAT AKAN AMBIL TRANSPORT
     if (res.status === "not_registered") {
       resultBox.className = "scan-result-card alert-danger";
       resultBox.innerHTML = `<strong>BELUM REGISTRASI KEHADIRAN!</strong><br>${res.message}`;
       return;
     }
 
-    // 5. SIAP PENGAMBILAN DANA TRANSPORT (DENGAN PILIHAN PERORANGAN / KOLEKTIF)
     if (res.status === "ready_transport") {
       const p = res.peserta;
       const kuota = res.kuotaSekolah || 1;
@@ -1055,7 +1004,6 @@ async function prosesHasilScanKode(kode) {
       return;
     }
 
-    // ERROR LAINNYA
     resultBox.className = "scan-result-card alert-danger";
     resultBox.innerHTML = `<strong>PERINGATAN!</strong><br>${res.message}`;
   } catch (err) {
@@ -1227,7 +1175,6 @@ window.batalkanPesertaPrompt = async (idPeserta, nama) => {
   }
 };
 
-// EXPORT CSV
 document.getElementById("btn-export-csv").addEventListener("click", () => {
   if (!adminDataCache || !adminDataCache.peserta.length) return alert("Data kosong.");
   const cols = [
@@ -1246,7 +1193,6 @@ document.getElementById("btn-export-csv").addEventListener("click", () => {
   a.click();
 });
 
-// LINK PERMOHONAN & VERIFIKASI
 function isiDropdownSekolahLink(sekolahList) {
   const sel = document.getElementById("select-sekolah-link");
   sel.innerHTML = `<option value="SEMUA">Semua Sekolah (Input NPSN Manual)</option>` +
@@ -1326,7 +1272,6 @@ window.verifikasiPermohonan = async (idPermohonan, keputusan) => {
   }
 };
 
-// KUOTA SEKOLAH
 function renderTabelSekolah(list) {
   const isSuper = adminDataCache.user.role === "superadmin";
   document.getElementById("tbody-sekolah").innerHTML = list.map(s => `
@@ -1385,7 +1330,6 @@ document.getElementById("form-sekolah").addEventListener("submit", async (e) => 
   }
 });
 
-// KELOLA USERS (SUPER ADMIN)
 function renderTabelUsers(list) {
   document.getElementById("tbody-users").innerHTML = list.map(u => `
     <tr>
@@ -1446,7 +1390,6 @@ document.getElementById("form-user").addEventListener("submit", async (e) => {
   }
 });
 
-// EDIT TAMPILAN (SUPER ADMIN) + KOMPRESI GAMBAR OTOMATIS
 function isiFormPengaturan(s) {
   document.getElementById("set-judul").value = s.judul_aplikasi || "";
   document.getElementById("set-subjudul").value = s.subjudul || "";
