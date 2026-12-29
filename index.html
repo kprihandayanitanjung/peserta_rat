@@ -6,7 +6,7 @@
   <title>Pendaftaran Peserta RAT KSP KPRI Handayani Tanjung 2026</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f766e" />
-  <link rel="stylesheet" href="./style.css?v=7" />
+  <link rel="stylesheet" href="./style.css?v=9" />
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
@@ -272,11 +272,16 @@
         <form id="form-login-admin">
           <div class="form-group">
             <label>Username</label>
-            <input type="text" id="adm-username" class="form-control" required />
+            <input type="text" id="adm-username" class="form-control" autocapitalize="none" autocorrect="off" required />
           </div>
           <div class="form-group">
             <label>Password</label>
-            <input type="password" id="adm-password" class="form-control" required />
+            <div class="password-wrap">
+              <input type="password" id="adm-password" class="form-control" required />
+              <button type="button" class="btn-eye" onclick="togglePasswordVisibility('adm-password', this)" title="Lihat/Sembunyikan Password">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
           </div>
           <button type="submit" class="btn btn-primary btn-block">Masuk Dashboard</button>
         </form>
@@ -460,8 +465,16 @@
       <div id="tab-users" class="card tab-panel hidden">
         <h4 style="margin-top:0;">Tambah / Ubah Akun Pengurus (Admin & Super Admin)</h4>
         <form id="form-user" class="grid-2" style="align-items:end;margin-bottom:16px;">
-          <div class="form-group" style="margin:0;"><label>Username</label><input type="text" id="usr-username" class="form-control" required /></div>
-          <div class="form-group" style="margin:0;"><label>Password</label><input type="text" id="usr-password" class="form-control" required /></div>
+          <div class="form-group" style="margin:0;"><label>Username</label><input type="text" id="usr-username" class="form-control" autocapitalize="none" autocorrect="off" required /></div>
+          <div class="form-group" style="margin:0;">
+            <label>Password</label>
+            <div class="password-wrap">
+              <input type="password" id="usr-password" class="form-control" required />
+              <button type="button" class="btn-eye" onclick="togglePasswordVisibility('usr-password', this)" title="Lihat/Sembunyikan Password">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
           <div class="form-group" style="margin:0;"><label>Nama Lengkap</label><input type="text" id="usr-nama" class="form-control" required /></div>
           <div class="form-group" style="margin:0;"><label>No. WA (Untuk dihubungi peserta)</label><input type="tel" id="usr-wa" class="form-control" placeholder="08xxxxxxxxxx" /></div>
           <div class="form-group" style="margin:0;">
@@ -572,6 +585,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=8"></script>
+  <script src="./app.js?v=9"></script>
 </body>
 </html>
