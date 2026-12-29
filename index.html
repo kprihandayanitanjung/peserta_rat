@@ -6,8 +6,7 @@
   <title>Pendaftaran Peserta RAT KSP KPRI Handayani Tanjung 2026</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f766e" />
-  <link rel="stylesheet" href="./style.css?v=6" />
-  <!-- LIBRARY BARCODE BATANG, QR CODE (BARCODE KOTAK), & SCANNER KAMERA -->
+  <link rel="stylesheet" href="./style.css?v=7" />
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
@@ -18,7 +17,6 @@
     <p id="loader-text" style="margin-top:10px;font-weight:600;">Memproses...</p>
   </div>
 
-  <!-- BACKGROUND HALAMAN DALAM (JIKA BERUPA GAMBAR) -->
   <img id="app-bg-img" class="fullscreen-bg-img hidden" src="" referrerpolicy="no-referrer" alt="" />
 
   <!-- 0. HALAMAN PERTAMA FULL LAYAR HP -->
@@ -53,7 +51,6 @@
 
   <!-- HALAMAN FORM & DASHBOARD -->
   <div id="main-wrapper" class="app-container narrow hidden">
-    <!-- HEADER DINAMIS -->
     <div class="header-card">
       <img id="app-logo-top" class="top-logo hidden" src="" referrerpolicy="no-referrer" alt="Logo Aplikasi" />
       <img id="app-logo" class="profile-logo hidden" src="" referrerpolicy="no-referrer" alt="Foto Profil" />
@@ -102,7 +99,6 @@
 
         <div id="login-peserta-alert" class="alert-box alert-danger hidden"></div>
 
-        <!-- BUKA KEMBALI KARTU BUKTI PESERTA YANG SUDAH TERDAFTAR -->
         <div style="margin-top:16px;padding-top:14px;border-top:1px solid #e2e8f0;">
           <label style="display:block;font-size:0.85rem;font-weight:700;margin-bottom:6px;">Sudah mendaftar? Buka Kartu / Barcode Peserta:</label>
           <div style="display:flex;gap:8px;">
@@ -159,7 +155,6 @@
             </div>
           </div>
 
-          <!-- PILIHAN PENGAMBILAN TRANSPORT (OTOMATIS MUNCUL JIKA KUOTA SEKOLAH > 1) -->
           <div id="wrap-pilihan-transport" class="form-group hidden">
             <label>Pilihan Pengambilan Dana Transport (Kuota Sekolah > 1)</label>
             <select id="p-transport-mode" class="form-control">
@@ -168,7 +163,6 @@
             </select>
           </div>
 
-          <!-- UPLOAD FOTO DARI GALERI -->
           <div class="form-group">
             <label>Pas Foto Peserta (Unggah dari Galeri)</label>
             <div class="media-box">
@@ -178,7 +172,6 @@
             </div>
           </div>
 
-          <!-- TANDA TANGAN DIGITAL -->
           <div class="form-group">
             <label>Tanda Tangan Peserta</label>
             <div class="media-box">
@@ -201,27 +194,23 @@
           TAHAP 1: TUNJUKKAN BARCODE BATANG SAAT REGISTRASI KEHADIRAN
         </div>
 
-        <!-- KARTU YANG DICETAK -->
         <div id="kartu-peserta-cetak" class="kartu-peserta">
           <div class="kartu-title">PESERTA RAT 2026</div>
           <img id="sukses-foto" class="kartu-foto" src="" referrerpolicy="no-referrer" alt="Foto Peserta" />
           <div id="sukses-nama" class="kartu-nama"></div>
           <div id="sukses-sekolah" class="kartu-sekolah"></div>
 
-          <!-- AREA BARCODE BATANG (SEBELUM REGISTRASI HADIR) -->
           <div id="wrap-barcode-batang" class="kartu-barcode-wrap">
             <svg id="barcode-batang-svg"></svg>
             <small style="color:var(--muted);margin-top:4px;">Scan oleh Admin saat Registrasi Kehadiran</small>
           </div>
 
-          <!-- AREA BARCODE KOTAK / QR CODE (OTOMATIS MUNCUL SETELAH REGISTRASI HADIR) -->
           <div id="wrap-barcode-kotak" class="kartu-barcode-wrap hidden">
             <div id="qrcode-kotak-wrap"></div>
             <div id="sukses-id-qr" style="font-size:0.82rem;font-weight:700;margin-top:6px;"></div>
             <small style="color:#166534;font-weight:700;margin-top:2px;">Barcode Pengambilan Dana Transport (Akhir Acara)</small>
           </div>
 
-          <!-- INFO JIKA DANA TRANSPORT SUDAH DITERIMA -->
           <div id="wrap-transport-selesai" class="alert-box alert-success hidden" style="margin-top:10px;text-align:left;font-size:0.84rem;"></div>
         </div>
 
@@ -326,7 +315,7 @@
         <button class="tab-btn superadmin-only hidden" data-tab="tab-tampilan">Edit Tampilan</button>
       </div>
 
-      <!-- TAB BARU: SCAN BARCODE (REGISTRASI & DANA TRANSPORT) -->
+      <!-- TAB SCAN BARCODE -->
       <div id="tab-scan" class="card tab-panel">
         <h4 style="margin-top:0;">Scan Barcode Peserta RAT 2026</h4>
         <div class="form-group">
@@ -355,7 +344,7 @@
         <div class="form-group" style="border-top:1px solid #e2e8f0;padding-top:12px;">
           <label>Atau Input Manual / Scanner Barcode USB</label>
           <div style="display:flex;gap:8px;">
-            <input type="text" id="scan-manual-input" class="form-control" placeholder="Scan USB atau ketik ID Peserta (RAT...)" />
+            <input type="text" id="scan-manual-input" class="form-control" placeholder="Scan USB atau ketik ID Peserta (RAT... / R...)" />
             <button type="button" id="btn-scan-manual" class="btn btn-outline">Proses</button>
           </div>
         </div>
@@ -582,6 +571,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=6"></script>
+  <script src="./app.js?v=7"></script>
 </body>
 </html>
