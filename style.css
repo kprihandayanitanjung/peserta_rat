@@ -480,3 +480,28 @@ th { background: #f8fafc; font-weight: 700; color: var(--muted); white-space: no
     box-shadow: none !important;
   }
 }
+
+/* IKON MATA LIHAT PASSWORD */
+.password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.password-wrap .form-control {
+  padding-right: 42px;
+}
+.btn-eye {
+  position: absolute;
+  right: 8px;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.btn-eye:hover {
+  color: var(--primary);
+}
