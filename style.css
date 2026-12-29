@@ -424,8 +424,8 @@ th { background: #f8fafc; font-weight: 700; color: var(--muted); white-space: no
   margin: 0 0 12px 0;
 }
 .kartu-barcode-wrap {
-  padding: 10px;
-  background: #f8fafc;
+  padding: 12px 8px;
+  background: #ffffff;
   border: 1px dashed #cbd5e1;
   border-radius: 12px;
   display: flex;
