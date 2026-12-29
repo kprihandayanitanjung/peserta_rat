@@ -116,7 +116,7 @@ body.landing-mode {
   letter-spacing: 0.3px;
   cursor: pointer;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95), 0 0 4px rgba(0, 0, 0, 0.95);
-  text-decoration: underline;
+  text-decoration: non;
   text-underline-offset: 5px;
   transition: opacity .2s, transform .1s;
 }
