@@ -67,14 +67,40 @@ async function callApi(payload) {
   }
 }
 
+// HELPER GAMBAR GOOGLE DRIVE AGAR PASTI MUNCUL (DENGAN FALLBACK OTOMATIS)
+function setDriveImage(imgEl, url) {
+  if (!imgEl) return;
+  if (!url) {
+    imgEl.classList.add("hidden");
+    imgEl.removeAttribute("src");
+    return;
+  }
+  imgEl.dataset.retried = "0";
+  imgEl.onerror = () => {
+    if (imgEl.dataset.retried === "0") {
+      imgEl.dataset.retried = "1";
+      const match = url.match(/id=([a-zA-Z0-9_-]+)/);
+      if (match && match[1]) {
+        imgEl.src = `https://lh3.googleusercontent.com/d/${match[1]}=w1600`;
+        return;
+      }
+    }
+    imgEl.classList.add("hidden");
+  };
+  imgEl.src = url;
+  imgEl.classList.remove("hidden");
+}
+
 function showView(viewId, isWide = false) {
   const landingEl = document.getElementById("view-landing");
   const mainWrapper = document.getElementById("main-wrapper");
+  const appBgImg = document.getElementById("app-bg-img");
 
   if (viewId === "view-landing") {
     document.body.classList.add("landing-mode");
     if (landingEl) landingEl.classList.remove("hidden");
     if (mainWrapper) mainWrapper.classList.add("hidden");
+    if (appBgImg) appBgImg.classList.add("hidden");
     return;
   }
 
@@ -83,6 +109,9 @@ function showView(viewId, isWide = false) {
   if (mainWrapper) {
     mainWrapper.classList.remove("hidden");
     mainWrapper.classList.toggle("narrow", !isWide);
+  }
+  if (appBgImg && appSettings.bg_type === "image" && appSettings.bg_value) {
+    appBgImg.classList.remove("hidden");
   }
 
   const views = [
@@ -118,60 +147,32 @@ function applyAppearance(settings) {
     document.documentElement.style.setProperty("--primary", settings.warna_tema);
   }
 
-  // Terapkan ke Header Halaman Dalam & Landing
-  ["app-title", "landing-title"].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.textContent = judul;
-  });
-  ["app-subtitle", "landing-subtitle"].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.textContent = subjudul;
-  });
+  const titleEl = document.getElementById("app-title");
+  const subEl = document.getElementById("app-subtitle");
+  if (titleEl) titleEl.textContent = judul;
+  if (subEl) subEl.textContent = subjudul;
 
-  ["app-logo-top", "landing-logo-top"].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) {
-      if (settings.logo_url) {
-        el.src = settings.logo_url;
-        el.classList.remove("hidden");
-      } else {
-        el.classList.add("hidden");
-      }
-    }
-  });
+  setDriveImage(document.getElementById("app-logo-top"), settings.logo_url);
+  setDriveImage(document.getElementById("app-logo"), settings.foto_profil);
 
-  ["app-logo", "landing-logo-profil"].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) {
-      if (settings.foto_profil) {
-        el.src = settings.foto_profil;
-        el.classList.remove("hidden");
-      } else {
-        el.classList.add("hidden");
-      }
-    }
-  });
-
-  // Gambar Full Layar Pembuka
-  const landingEl = document.getElementById("view-landing");
-  if (landingEl) {
-    const landingImg = settings.landing_bg_url || (settings.bg_type === "image" ? settings.bg_value : "");
-    if (landingImg) {
-      landingEl.style.backgroundImage = `url('${landingImg}')`;
-    } else {
-      landingEl.style.backgroundImage = "linear-gradient(160deg, #0f766e 0%, #134e4a 50%, #0f172a 100%)";
-    }
-  }
+  // Gambar Full Layar Pembuka (via tag <img> agar selalu muncul di HP/PC)
+  const landingBgImg = document.getElementById("landing-bg-img");
+  const landingImgUrl = settings.landing_bg_url || (settings.bg_type === "image" ? settings.bg_value : "");
+  setDriveImage(landingBgImg, landingImgUrl);
 
   // Background Halaman Dalam
+  const appBgImg = document.getElementById("app-bg-img");
   if (settings.bg_type === "image" && settings.bg_value) {
-    document.body.style.backgroundImage = `url('${settings.bg_value}')`;
+    setDriveImage(appBgImg, settings.bg_value);
+    if (!document.getElementById("view-landing").classList.contains("hidden")) {
+      appBgImg.classList.add("hidden");
+    }
   } else {
-    document.body.style.backgroundImage = "none";
+    if (appBgImg) appBgImg.classList.add("hidden");
     document.body.style.backgroundColor = settings.bg_value || "#f1f5f9";
   }
 
-  // Pengumuman Transparan di Landing & Kotak di Login Peserta
+  // Pengumuman Melayang di Layar Awal & Kotak di Login Peserta
   const pgmJudulText = settings.pengumuman_judul || "";
   const pgmIsiText = settings.pengumuman_isi || "";
   const pgmAktif = settings.pengumuman_aktif === "true" && (pgmJudulText || pgmIsiText);
@@ -737,8 +738,8 @@ document.getElementById("filter-peserta").addEventListener("input", () => {
 
 window.lihatBerkas = (nama, foto, ttd) => {
   document.getElementById("modal-berkas-title").textContent = "Berkas: " + nama;
-  document.getElementById("modal-foto").src = foto;
-  document.getElementById("modal-ttd").src = ttd;
+  setDriveImage(document.getElementById("modal-foto"), foto);
+  setDriveImage(document.getElementById("modal-ttd"), ttd);
   document.getElementById("modal-berkas").classList.remove("hidden");
 };
 
@@ -760,7 +761,7 @@ window.batalkanPesertaPrompt = async (idPeserta, nama) => {
   } finally {
     showLoader(false);
   }
-};
+});
 
 // EXPORT CSV
 document.getElementById("btn-export-csv").addEventListener("click", () => {
@@ -977,7 +978,7 @@ document.getElementById("form-user").addEventListener("submit", async (e) => {
   }
 });
 
-// EDIT TAMPILAN (SUPER ADMIN)
+// EDIT TAMPILAN (SUPER ADMIN) + KOMPRESI GAMBAR OTOMATIS
 function isiFormPengaturan(s) {
   document.getElementById("set-judul").value = s.judul_aplikasi || "";
   document.getElementById("set-subjudul").value = s.subjudul || "";
@@ -1000,10 +1001,22 @@ function toggleBgInputs() {
 }
 document.getElementById("set-bg-type").addEventListener("change", toggleBgInputs);
 
-function fileToBase64(file) {
+function compressImageToBase64(file, maxDim = 1440, quality = 0.84, asPng = false) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(asPng ? canvas.toDataURL("image/png") : canvas.toDataURL("image/jpeg", quality));
+      };
+      img.onerror = reject;
+      img.src = ev.target.result;
+    };
     reader.onerror = reject;
     reader.readAsDataURL(file);
   });
@@ -1011,7 +1024,7 @@ function fileToBase64(file) {
 
 document.getElementById("form-tampilan").addEventListener("submit", async (e) => {
   e.preventDefault();
-  showLoader(true, "Menyimpan pengaturan tampilan...");
+  showLoader(true, "Mengompresi & menyimpan tampilan...");
   try {
     const landingBgFile = document.getElementById("set-landing-bg-file").files[0];
     const logoTopFile = document.getElementById("set-logo-top-file").files[0];
@@ -1039,10 +1052,10 @@ document.getElementById("form-tampilan").addEventListener("submit", async (e) =>
     if (bgType === "color") {
       payload.pengaturan.bg_value = document.getElementById("set-bg-color").value;
     }
-    if (landingBgFile) payload.landingBgBase64 = await fileToBase64(landingBgFile);
-    if (logoTopFile) payload.logoTopBase64 = await fileToBase64(logoTopFile);
-    if (logoFile) payload.fotoProfilBase64 = await fileToBase64(logoFile);
-    if (bgFile && bgType === "image") payload.bgImageBase64 = await fileToBase64(bgFile);
+    if (landingBgFile) payload.landingBgBase64 = await compressImageToBase64(landingBgFile, 1440, 0.84, false);
+    if (logoTopFile) payload.logoTopBase64 = await compressImageToBase64(logoTopFile, 600, 0.9, true);
+    if (logoFile) payload.fotoProfilBase64 = await compressImageToBase64(logoFile, 400, 0.88, false);
+    if (bgFile && bgType === "image") payload.bgImageBase64 = await compressImageToBase64(bgFile, 1440, 0.84, false);
 
     const res = await callApi(payload);
     alert(res.message);
