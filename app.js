@@ -1,5 +1,5 @@
 // =========================================================================
-// PENTING: GANTI URL DI BAWAH DENGAN URL WEB APP GOOGLE SCRIPT ANDA!
+// URL WEB APP GOOGLE SCRIPT
 // =========================================================================
 const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzdh0mxfJ2AKUhWuAweRdMkG7TvBLYihnqOOE0mXlW03cWTuMdHx9RMEJ-ANYl0vPbtGw/exec";
 
@@ -21,19 +21,26 @@ if ("serviceWorker" in navigator) {
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
   deferredPrompt = e;
-  const wrap = document.getElementById("pwa-install-wrap");
-  if (wrap) wrap.classList.remove("hidden");
+  ["pwa-install-wrap", "landing-pwa-wrap"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove("hidden");
+  });
 });
-const btnInstall = document.getElementById("btn-install-pwa");
-if (btnInstall) {
-  btnInstall.addEventListener("click", async () => {
-    if (!deferredPrompt) return;
-    deferredPrompt.prompt();
-    await deferredPrompt.userChoice;
-    deferredPrompt = null;
-    document.getElementById("pwa-install-wrap").classList.add("hidden");
+
+async function triggerPwaInstall() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  ["pwa-install-wrap", "landing-pwa-wrap"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.add("hidden");
   });
 }
+const btnInstall = document.getElementById("btn-install-pwa");
+if (btnInstall) btnInstall.addEventListener("click", triggerPwaInstall);
+const btnInstallLanding = document.getElementById("btn-install-pwa-landing");
+if (btnInstallLanding) btnInstallLanding.addEventListener("click", triggerPwaInstall);
 
 // HELPER API & LOADER
 function showLoader(show, text = "Memproses...") {
@@ -61,6 +68,23 @@ async function callApi(payload) {
 }
 
 function showView(viewId, isWide = false) {
+  const landingEl = document.getElementById("view-landing");
+  const mainWrapper = document.getElementById("main-wrapper");
+
+  if (viewId === "view-landing") {
+    document.body.classList.add("landing-mode");
+    if (landingEl) landingEl.classList.remove("hidden");
+    if (mainWrapper) mainWrapper.classList.add("hidden");
+    return;
+  }
+
+  document.body.classList.remove("landing-mode");
+  if (landingEl) landingEl.classList.add("hidden");
+  if (mainWrapper) {
+    mainWrapper.classList.remove("hidden");
+    mainWrapper.classList.toggle("narrow", !isWide);
+  }
+
   const views = [
     "view-peserta-login", "view-peserta-form", "view-peserta-sukses",
     "view-permohonan", "view-admin-login", "view-admin-dashboard"
@@ -72,61 +96,74 @@ function showView(viewId, isWide = false) {
   const target = document.getElementById(viewId);
   if (target) target.classList.remove("hidden");
 
-  const wrapper = document.getElementById("main-wrapper");
-  if (wrapper) wrapper.classList.toggle("narrow", !isWide);
-
   const isAnggotaLogin = viewId === "view-peserta-login";
   const pgmBox = document.getElementById("pengumuman-box");
   if (pgmBox) {
-    if (!isAnggotaLogin) {
-      pgmBox.classList.add("hidden");
-    } else if (appSettings.pengumuman_aktif === "true") {
-      pgmBox.classList.remove("hidden");
-    }
+    pgmBox.classList.toggle("hidden", !(isAnggotaLogin && appSettings.pengumuman_aktif === "true"));
   }
 
   const isAdminView = viewId === "view-admin-dashboard" || viewId === "view-admin-login";
   const pgm2Box = document.getElementById("pengumuman-2-box");
   if (pgm2Box) {
-    if (isAdminView) {
-      pgm2Box.classList.add("hidden");
-    } else if (appSettings.pengumuman2_aktif === "true" && appSettings.pengumuman2_isi) {
-      pgm2Box.classList.remove("hidden");
-    }
+    pgm2Box.classList.toggle("hidden", !(!isAdminView && appSettings.pengumuman2_aktif === "true" && appSettings.pengumuman2_isi));
   }
 }
 
 function applyAppearance(settings) {
   appSettings = settings || {};
-  const titleEl = document.getElementById("app-title");
-  const subEl = document.getElementById("app-subtitle");
-  if (titleEl) titleEl.textContent = settings.judul_aplikasi || "Pendaftaran Peserta RAT 2026";
-  if (subEl) subEl.textContent = settings.subjudul || "KSP KPRI Handayani Tanjung";
+  const judul = settings.judul_aplikasi || "Pendaftaran Peserta RAT 2026";
+  const subjudul = settings.subjudul || "KSP KPRI Handayani Tanjung";
 
   if (settings.warna_tema) {
     document.documentElement.style.setProperty("--primary", settings.warna_tema);
   }
 
-  const logoTopEl = document.getElementById("app-logo-top");
-  if (logoTopEl) {
-    if (settings.logo_url) {
-      logoTopEl.src = settings.logo_url;
-      logoTopEl.classList.remove("hidden");
+  // Terapkan ke Header Halaman Dalam & Landing
+  ["app-title", "landing-title"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = judul;
+  });
+  ["app-subtitle", "landing-subtitle"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = subjudul;
+  });
+
+  ["app-logo-top", "landing-logo-top"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      if (settings.logo_url) {
+        el.src = settings.logo_url;
+        el.classList.remove("hidden");
+      } else {
+        el.classList.add("hidden");
+      }
+    }
+  });
+
+  ["app-logo", "landing-logo-profil"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      if (settings.foto_profil) {
+        el.src = settings.foto_profil;
+        el.classList.remove("hidden");
+      } else {
+        el.classList.add("hidden");
+      }
+    }
+  });
+
+  // Gambar Full Layar Pembuka
+  const landingEl = document.getElementById("view-landing");
+  if (landingEl) {
+    const landingImg = settings.landing_bg_url || (settings.bg_type === "image" ? settings.bg_value : "");
+    if (landingImg) {
+      landingEl.style.backgroundImage = `url('${landingImg}')`;
     } else {
-      logoTopEl.classList.add("hidden");
+      landingEl.style.backgroundImage = "linear-gradient(160deg, #0f766e 0%, #134e4a 50%, #0f172a 100%)";
     }
   }
 
-  const logoEl = document.getElementById("app-logo");
-  if (logoEl) {
-    if (settings.foto_profil) {
-      logoEl.src = settings.foto_profil;
-      logoEl.classList.remove("hidden");
-    } else {
-      logoEl.classList.add("hidden");
-    }
-  }
-
+  // Background Halaman Dalam
   if (settings.bg_type === "image" && settings.bg_value) {
     document.body.style.backgroundImage = `url('${settings.bg_value}')`;
   } else {
@@ -134,15 +171,33 @@ function applyAppearance(settings) {
     document.body.style.backgroundColor = settings.bg_value || "#f1f5f9";
   }
 
-  const pgmJudul = document.getElementById("pengumuman-judul");
-  const pgmIsi = document.getElementById("pengumuman-isi");
+  // Pengumuman Transparan di Landing & Kotak di Login Peserta
+  const pgmJudulText = settings.pengumuman_judul || "";
+  const pgmIsiText = settings.pengumuman_isi || "";
+  const pgmAktif = settings.pengumuman_aktif === "true" && (pgmJudulText || pgmIsiText);
+
+  const lPgmBox = document.getElementById("landing-pengumuman-box");
+  if (lPgmBox) {
+    document.getElementById("landing-pengumuman-judul").textContent = pgmJudulText;
+    document.getElementById("landing-pengumuman-isi").textContent = pgmIsiText;
+    lPgmBox.classList.toggle("hidden", !pgmAktif);
+  }
+
   const pgmBox = document.getElementById("pengumuman-box");
-  if (pgmJudul) pgmJudul.textContent = settings.pengumuman_judul || "Pengumuman";
-  if (pgmIsi) pgmIsi.textContent = settings.pengumuman_isi || "";
   if (pgmBox) {
+    document.getElementById("pengumuman-judul").textContent = pgmJudulText || "Pengumuman";
+    document.getElementById("pengumuman-isi").textContent = pgmIsiText;
     const loginView = document.getElementById("view-peserta-login");
     const isAnggotaVisible = loginView && !loginView.classList.contains("hidden");
-    pgmBox.classList.toggle("hidden", !(isAnggotaVisible && settings.pengumuman_aktif === "true"));
+    pgmBox.classList.toggle("hidden", !(isAnggotaVisible && pgmAktif));
+  }
+
+  // Running Text (Merah - Putih)
+  const marqueeAktif = settings.pengumuman2_aktif === "true" && Boolean(settings.pengumuman2_isi);
+  const lMarqueeBox = document.getElementById("landing-marquee-box");
+  if (lMarqueeBox) {
+    document.getElementById("landing-marquee-text").textContent = settings.pengumuman2_isi || "";
+    lMarqueeBox.classList.toggle("hidden", !marqueeAktif);
   }
 
   const pgm2TextEl = document.getElementById("pengumuman-2-text");
@@ -153,7 +208,7 @@ function applyAppearance(settings) {
     const admLogin = document.getElementById("view-admin-login");
     const isAdminNow = (admDash && !admDash.classList.contains("hidden")) ||
                        (admLogin && !admLogin.classList.contains("hidden"));
-    pgm2BoxEl.classList.toggle("hidden", !(!isAdminNow && settings.pengumuman2_aktif === "true" && settings.pengumuman2_isi));
+    pgm2BoxEl.classList.toggle("hidden", !(!isAdminNow && marqueeAktif));
   }
 }
 
@@ -181,6 +236,17 @@ function isiDroplistTempatTugas(selectedSekolah) {
   ).join("");
 }
 
+// NAVIGASI DARI TOMBOL LANDING PAGE
+document.getElementById("btn-enter-peserta").addEventListener("click", () => showView("view-peserta-login"));
+document.getElementById("btn-enter-admin").addEventListener("click", () => {
+  if (adminSessionToken) {
+    loadAdminDashboard();
+  } else {
+    showView("view-admin-login");
+  }
+});
+document.getElementById("btn-peserta-to-landing").addEventListener("click", () => showView("view-landing"));
+
 // INISIALISASI APLIKASI
 window.addEventListener("DOMContentLoaded", async () => {
   initSignaturePad();
@@ -196,11 +262,7 @@ window.addEventListener("DOMContentLoaded", async () => {
       if (dl) dl.innerHTML = daftarSekolahGlobal.map(n => `<option value="${n}"></option>`).join("");
     }
   } catch (err) {
-    const alertEl = document.getElementById("login-peserta-alert");
-    if (alertEl) {
-      alertEl.textContent = "Gagal terhubung ke server: " + err.message;
-      alertEl.classList.remove("hidden");
-    }
+    console.error(err);
   } finally {
     showLoader(false);
   }
@@ -212,7 +274,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   } else if (adminSessionToken) {
     loadAdminDashboard();
   } else {
-    showView("view-peserta-login");
+    showView("view-landing");
   }
 });
 
@@ -508,7 +570,7 @@ document.getElementById("form-permohonan").addEventListener("submit", async (e) 
 // LOGIKA ADMIN PEMBANTU & SUPER ADMIN
 // =========================================================================
 document.getElementById("link-to-admin").addEventListener("click", () => showView("view-admin-login"));
-document.getElementById("link-back-peserta").addEventListener("click", () => showView("view-peserta-login"));
+document.getElementById("link-back-peserta").addEventListener("click", () => showView("view-landing"));
 
 document.getElementById("form-login-admin").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -536,7 +598,7 @@ document.getElementById("form-login-admin").addEventListener("submit", async (e)
 document.getElementById("btn-logout-admin").addEventListener("click", () => {
   adminSessionToken = "";
   localStorage.removeItem("rat_admin_token");
-  showView("view-peserta-login");
+  showView("view-landing");
 });
 
 document.getElementById("btn-refresh-dash").addEventListener("click", loadAdminDashboard);
@@ -951,6 +1013,7 @@ document.getElementById("form-tampilan").addEventListener("submit", async (e) =>
   e.preventDefault();
   showLoader(true, "Menyimpan pengaturan tampilan...");
   try {
+    const landingBgFile = document.getElementById("set-landing-bg-file").files[0];
     const logoTopFile = document.getElementById("set-logo-top-file").files[0];
     const logoFile = document.getElementById("set-logo-file").files[0];
     const bgFile = document.getElementById("set-bg-file").files[0];
@@ -976,6 +1039,7 @@ document.getElementById("form-tampilan").addEventListener("submit", async (e) =>
     if (bgType === "color") {
       payload.pengaturan.bg_value = document.getElementById("set-bg-color").value;
     }
+    if (landingBgFile) payload.landingBgBase64 = await fileToBase64(landingBgFile);
     if (logoTopFile) payload.logoTopBase64 = await fileToBase64(logoTopFile);
     if (logoFile) payload.fotoProfilBase64 = await fileToBase64(logoFile);
     if (bgFile && bgType === "image") payload.bgImageBase64 = await fileToBase64(bgFile);
@@ -984,6 +1048,7 @@ document.getElementById("form-tampilan").addEventListener("submit", async (e) =>
     alert(res.message);
     if (res.status === "ok") {
       applyAppearance(res.pengaturan);
+      document.getElementById("set-landing-bg-file").value = "";
       document.getElementById("set-logo-top-file").value = "";
       document.getElementById("set-logo-file").value = "";
       document.getElementById("set-bg-file").value = "";
