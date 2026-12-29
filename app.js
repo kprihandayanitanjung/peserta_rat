@@ -1,7 +1,7 @@
 // =========================================================================
 // URL WEB APP GOOGLE SCRIPT
 // =========================================================================
-const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzdh0mxfJ2AKUhWuAweRdMkG7TvBLYihnqOOE0mXlW03cWTuMdHx9RMEJ-ANYl0vPbtGw/exec";
+const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxx-BgFvGTOApRDnd1sOMBUbqSI6uVnsppsN--E8Rrxdnq1aVAZw1YvNhB7kvbGK1MW/exec";
 
 // STATE GLOBAL
 let appSettings = {};
