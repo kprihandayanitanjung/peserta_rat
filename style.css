@@ -432,6 +432,7 @@ th { background: #f8fafc; font-weight: 700; color: var(--muted); white-space: no
   max-width: 100%;
   height: auto;
 }
+#qrcode-reg-wrap img, #qrcode-reg-wrap canvas,
 #qrcode-kotak-wrap img, #qrcode-kotak-wrap canvas {
   margin: 0 auto;
   display: block;
