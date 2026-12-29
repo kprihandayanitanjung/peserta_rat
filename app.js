@@ -469,7 +469,7 @@ document.getElementById("form-daftar-peserta").addEventListener("submit", async 
   } finally {
     showLoader(false);
   }
-});
+};
 
 // =========================================================================
 // LOGIKA HALAMAN PERMOHONAN PERUBAHAN (LINK DARI ADMIN PEMBANTU)
