@@ -499,37 +499,42 @@ function tampilkanKartuPeserta(data) {
   const wrapSelesai = document.getElementById("wrap-transport-selesai");
 
   if (data.statusRegistrasi !== "Sudah Hadir") {
+    // TAHAP 1: QR CODE BIRU (MUDAH & CEPAT DISCAN KAMERA HP)
     bannerEl.className = "badge badge-blue";
-    bannerEl.textContent = "TAHAP 1: TUNJUKKAN BARCODE BATANG SAAT REGISTRASI KEHADIRAN";
+    bannerEl.textContent = "TAHAP 1: TUNJUKKAN BARCODE REGISTRASI SAAT KEHADIRAN";
     wrapBatang.classList.remove("hidden");
     wrapKotak.classList.add("hidden");
     wrapSelesai.classList.add("hidden");
 
-    if (typeof JsBarcode !== "undefined") {
-      JsBarcode("#barcode-batang-svg", data.idPeserta, {
-        format: "CODE128",
-        width: 2.2,
-        height: 82,
-        displayValue: true,
-        fontSize: 15,
-        margin: 16,
-        background: "#ffffff",
-        lineColor: "#000000"
+    const qrRegContainer = document.getElementById("qrcode-reg-wrap");
+    if (qrRegContainer && typeof QRCode !== "undefined") {
+      qrRegContainer.innerHTML = "";
+      new QRCode(qrRegContainer, {
+        text: "REG|" + data.idPeserta,
+        width: 190,
+        height: 190,
+        colorDark: "#1e3a8a",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
       });
     }
+    const idRegEl = document.getElementById("sukses-id-reg");
+    if (idRegEl) idRegEl.textContent = data.idPeserta;
   } else {
+    // TAHAP 2: QR CODE HIJAU UNTUK PENGAMBILAN DANA TRANSPORT
     wrapBatang.classList.add("hidden");
     wrapKotak.classList.remove("hidden");
 
     const qrContainer = document.getElementById("qrcode-kotak-wrap");
-    qrContainer.innerHTML = "";
-    if (typeof QRCode !== "undefined") {
+    if (qrContainer && typeof QRCode !== "undefined") {
+      qrContainer.innerHTML = "";
       new QRCode(qrContainer, {
         text: "TRN|" + data.idPeserta,
-        width: 170,
-        height: 170,
-        colorDark: "#0f172a",
-        colorLight: "#ffffff"
+        width: 190,
+        height: 190,
+        colorDark: "#14532d",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
       });
     }
     document.getElementById("sukses-id-qr").textContent = data.idPeserta;
@@ -546,7 +551,7 @@ function tampilkanKartuPeserta(data) {
       `;
     } else {
       bannerEl.className = "badge badge-yellow";
-      bannerEl.textContent = "TAHAP 2: REGISTRASI BERHASIL - TUNJUKKAN BARCODE KOTAK UNTUK TRANSPORT";
+      bannerEl.textContent = "TAHAP 2: REGISTRASI BERHASIL - TUNJUKKAN BARCODE TRANSPORT (HIJAU)";
       wrapSelesai.classList.add("hidden");
     }
   }
