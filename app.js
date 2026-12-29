@@ -155,12 +155,10 @@ function applyAppearance(settings) {
   setDriveImage(document.getElementById("app-logo-top"), settings.logo_url);
   setDriveImage(document.getElementById("app-logo"), settings.foto_profil);
 
-  // Gambar Full Layar Pembuka (via tag <img> agar selalu muncul di HP/PC)
   const landingBgImg = document.getElementById("landing-bg-img");
   const landingImgUrl = settings.landing_bg_url || (settings.bg_type === "image" ? settings.bg_value : "");
   setDriveImage(landingBgImg, landingImgUrl);
 
-  // Background Halaman Dalam
   const appBgImg = document.getElementById("app-bg-img");
   if (settings.bg_type === "image" && settings.bg_value) {
     setDriveImage(appBgImg, settings.bg_value);
@@ -172,7 +170,6 @@ function applyAppearance(settings) {
     document.body.style.backgroundColor = settings.bg_value || "#f1f5f9";
   }
 
-  // Pengumuman Melayang di Layar Awal & Kotak di Login Peserta
   const pgmJudulText = settings.pengumuman_judul || "";
   const pgmIsiText = settings.pengumuman_isi || "";
   const pgmAktif = settings.pengumuman_aktif === "true" && (pgmJudulText || pgmIsiText);
@@ -193,7 +190,6 @@ function applyAppearance(settings) {
     pgmBox.classList.toggle("hidden", !(isAnggotaVisible && pgmAktif));
   }
 
-  // Running Text (Merah - Putih)
   const marqueeAktif = settings.pengumuman2_aktif === "true" && Boolean(settings.pengumuman2_isi);
   const lMarqueeBox = document.getElementById("landing-marquee-box");
   if (lMarqueeBox) {
@@ -469,7 +465,7 @@ document.getElementById("form-daftar-peserta").addEventListener("submit", async 
   } finally {
     showLoader(false);
   }
-};
+});
 
 // =========================================================================
 // LOGIKA HALAMAN PERMOHONAN PERUBAHAN (LINK DARI ADMIN PEMBANTU)
@@ -761,7 +757,7 @@ window.batalkanPesertaPrompt = async (idPeserta, nama) => {
   } finally {
     showLoader(false);
   }
-});
+};
 
 // EXPORT CSV
 document.getElementById("btn-export-csv").addEventListener("click", () => {
