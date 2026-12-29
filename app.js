@@ -1335,27 +1335,39 @@ document.getElementById("form-sekolah").addEventListener("submit", async (e) => 
   }
 });
 
+window.togglePasswordVisibility = (inputId, btn) => {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  const isPass = input.type === "password";
+  input.type = isPass ? "text" : "password";
+  btn.innerHTML = isPass
+    ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`
+    : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+};
+
 function renderTabelUsers(list) {
-  document.getElementById("tbody-users").innerHTML = list.map(u => `
+  document.getElementById("tbody-users").innerHTML = list.map((u, idx) => `
     <tr>
       <td>${u.username}</td>
       <td>${u.namaLengkap}</td>
       <td>${u.noWa || "-"}</td>
       <td><span class="badge ${u.role === 'superadmin' ? 'badge-blue' : 'badge-yellow'}">${u.role}</span></td>
       <td>
-        <button class="btn btn-outline btn-sm" onclick="editUser('${u.username}','${u.password}','${u.namaLengkap}','${u.role}','${u.noWa || ""}')">Edit</button>
+        <button class="btn btn-outline btn-sm" onclick="editUserByIndex(${idx})">Edit</button>
         <button class="btn btn-danger btn-sm" onclick="hapusUser('${u.username}')">Hapus</button>
       </td>
     </tr>
   `).join("");
 }
 
-window.editUser = (u, p, n, r, w) => {
-  document.getElementById("usr-username").value = u;
-  document.getElementById("usr-password").value = p;
-  document.getElementById("usr-nama").value = n;
-  document.getElementById("usr-role").value = r;
-  document.getElementById("usr-wa").value = w || "";
+window.editUserByIndex = (idx) => {
+  if (!adminDataCache || !adminDataCache.users || !adminDataCache.users[idx]) return;
+  const u = adminDataCache.users[idx];
+  document.getElementById("usr-username").value = u.username;
+  document.getElementById("usr-password").value = u.password;
+  document.getElementById("usr-nama").value = u.namaLengkap;
+  document.getElementById("usr-role").value = u.role;
+  document.getElementById("usr-wa").value = u.noWa || "";
 };
 
 window.hapusUser = async (username) => {
