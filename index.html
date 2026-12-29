@@ -191,7 +191,7 @@
     <div id="view-peserta-sukses" class="hidden">
       <div class="card" style="text-align:center;">
         <div id="kartu-status-banner" class="badge badge-blue" style="font-size:0.85rem;padding:6px 12px;margin-bottom:12px;">
-          TAHAP 1: TUNJUKKAN BARCODE BATANG SAAT REGISTRASI KEHADIRAN
+          TAHAP 1: TUNJUKKAN BARCODE REGISTRASI SAAT KEHADIRAN
         </div>
 
         <div id="kartu-peserta-cetak" class="kartu-peserta">
@@ -200,9 +200,10 @@
           <div id="sukses-nama" class="kartu-nama"></div>
           <div id="sukses-sekolah" class="kartu-sekolah"></div>
 
-          <div id="wrap-barcode-batang" class="kartu-barcode-wrap">
-            <svg id="barcode-batang-svg"></svg>
-            <small style="color:var(--muted);margin-top:4px;">Scan oleh Admin saat Registrasi Kehadiran</small>
+          <div id="wrap-barcode-batang" class="kartu-barcode-wrap" style="border-color:#3b82f6;">
+            <div id="qrcode-reg-wrap"></div>
+            <div id="sukses-id-reg" style="font-size:0.85rem;font-weight:800;color:#1e3a8a;margin-top:6px;"></div>
+            <small style="color:#1e40af;font-weight:600;margin-top:2px;">Barcode Registrasi Kehadiran (Scan di Meja Registrasi)</small>
           </div>
 
           <div id="wrap-barcode-kotak" class="kartu-barcode-wrap hidden">
@@ -321,8 +322,8 @@
         <div class="form-group">
           <label>Pilih Tahapan Scan</label>
           <select id="scan-mode" class="form-control">
-            <option value="registrasi">Tahap 1: Scan Barcode Batang (Registrasi Kehadiran Peserta)</option>
-            <option value="transport">Tahap 2: Scan Barcode Kotak (Pengambilan Dana Transport)</option>
+            <option value="registrasi">Tahap 1: Scan Barcode Registrasi Hadir (QR Biru)</option>
+            <option value="transport">Tahap 2: Scan Barcode Dana Transport (QR Hijau)</option>
           </select>
         </div>
 
@@ -571,6 +572,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=7"></script>
+  <script src="./app.js?v=8"></script>
 </body>
 </html>
