@@ -512,11 +512,13 @@ function tampilkanKartuPeserta(data) {
     if (typeof JsBarcode !== "undefined") {
       JsBarcode("#barcode-batang-svg", data.idPeserta, {
         format: "CODE128",
-        width: 2,
-        height: 64,
+        width: 2.2,
+        height: 82,
         displayValue: true,
-        fontSize: 14,
-        margin: 6
+        fontSize: 15,
+        margin: 16,
+        background: "#ffffff",
+        lineColor: "#000000"
       });
     }
   } else {
@@ -743,18 +745,36 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
 });
 
 // SCANNER KAMERA ADMIN (HTML5-QRCODE)
+// SCANNER KAMERA ADMIN (OPTIMAL CODE 128 BARCODE BATANG & QR CODE)
+let isProcessingScan = false;
+
+function createQrInstance() {
+  const formats = (typeof Html5QrcodeSupportedFormats !== "undefined")
+    ? [Html5QrcodeSupportedFormats.CODE_128, Html5QrcodeSupportedFormats.QR_CODE]
+    : undefined;
+  return new Html5Qrcode("qr-reader", {
+    verbose: false,
+    formatsToSupport: formats,
+    experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+  });
+}
+
 async function stopAdminScanner() {
   if (html5QrScanner) {
     try {
       await html5QrScanner.stop();
+    } catch (e) {}
+    try {
       await html5QrScanner.clear();
     } catch (e) {}
     html5QrScanner = null;
   }
   const qrEl = document.getElementById("qr-reader");
+  const hintEl = document.getElementById("scan-status-hint");
   const btnStart = document.getElementById("btn-start-scan");
   const btnStop = document.getElementById("btn-stop-scan");
   if (qrEl) qrEl.classList.add("hidden");
+  if (hintEl) hintEl.classList.add("hidden");
   if (btnStart) btnStart.classList.remove("hidden");
   if (btnStop) btnStop.classList.add("hidden");
 }
@@ -763,6 +783,75 @@ document.getElementById("btn-start-scan").addEventListener("click", async () => 
   if (typeof Html5Qrcode === "undefined") {
     return alert("Library scanner belum termuat. Periksa koneksi internet.");
   }
+  const qrEl = document.getElementById("qr-reader");
+  const hintEl = document.getElementById("scan-status-hint");
+  qrEl.classList.remove("hidden");
+  if (hintEl) hintEl.classList.remove("hidden");
+  document.getElementById("btn-start-scan").classList.add("hidden");
+  document.getElementById("btn-stop-scan").classList.remove("hidden");
+  document.getElementById("scan-result-box").classList.add("hidden");
+
+  isProcessingScan = false;
+
+  try {
+    html5QrScanner = createQrInstance();
+
+    // Pilih kamera belakang di HP, atau webcam pertama di PC
+    let cameraConfig = { facingMode: "environment" };
+    try {
+      const cameras = await Html5Qrcode.getCameras();
+      if (cameras && cameras.length > 0) {
+        const backCam = cameras.find(c => /back|rear|belakang|environment/i.test(c.label));
+        cameraConfig = backCam ? backCam.id : cameras[cameras.length - 1].id;
+      }
+    } catch (e) {}
+
+    await html5QrScanner.start(
+      cameraConfig,
+      { fps: 15 },
+      async (decodedText) => {
+        if (isProcessingScan) return;
+        isProcessingScan = true;
+        await stopAdminScanner();
+        prosesHasilScanKode(decodedText);
+      },
+      () => {}
+    );
+  } catch (err) {
+    alert("Gagal membuka kamera scanner: " + err);
+    stopAdminScanner();
+  }
+});
+
+document.getElementById("btn-stop-scan").addEventListener("click", stopAdminScanner);
+
+// CADANGAN: SCAN DARI FOTO / SCREENSHOT KARTU
+const scanFileInput = document.getElementById("scan-file-input");
+if (scanFileInput) {
+  scanFileInput.addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    showLoader(true, "Membaca barcode dari gambar...");
+    try {
+      await stopAdminScanner();
+      const fileScanner = createQrInstance();
+      const decodedText = await fileScanner.scanFile(file, true);
+      fileScanner.clear();
+      prosesHasilScanKode(decodedText);
+    } catch (err) {
+      alert("Barcode tidak terbaca di gambar ini. Pastikan gambar barcode jelas dan tidak terpotong.");
+    } finally {
+      e.target.value = "";
+      showLoader(false);
+    }
+  });
+}
+
+document.getElementById("btn-scan-manual").addEventListener("click", () => {
+  const kode = document.getElementById("scan-manual-input").value.trim();
+  if (!kode) return alert("Masukkan kode barcode terlebih dahulu.");
+  prosesHasilScanKode(kode);
+});
   const qrEl = document.getElementById("qr-reader");
   qrEl.classList.remove("hidden");
   document.getElementById("btn-start-scan").classList.add("hidden");
