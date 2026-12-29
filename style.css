@@ -26,7 +26,6 @@ body.landing-mode {
   overflow-x: hidden;
 }
 
-/* GAMBAR BACKGROUND FULL LAYAR */
 .fullscreen-bg-img {
   position: fixed;
   inset: 0;
@@ -37,7 +36,6 @@ body.landing-mode {
   pointer-events: none;
 }
 
-/* HALAMAN PEMBUKA FULL LAYAR HP */
 .landing-screen {
   min-height: 100dvh;
   width: 100%;
@@ -68,7 +66,6 @@ body.landing-mode {
   margin: 0 auto;
 }
 
-/* AREA PENGUMUMAN TANPA BACKGROUND (TULISAN MELAYANG) */
 .landing-announcement {
   background: transparent;
   border: none;
@@ -96,7 +93,6 @@ body.landing-mode {
   font-weight: 600;
 }
 
-/* TOMBOL MASUK HANYA TULISAN TANPA KOTAK */
 .landing-actions {
   display: flex;
   justify-content: center;
@@ -116,8 +112,7 @@ body.landing-mode {
   letter-spacing: 0.3px;
   cursor: pointer;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95), 0 0 4px rgba(0, 0, 0, 0.95);
-  text-decoration: non;
-  text-underline-offset: 5px;
+  text-decoration: none !important;
   transition: opacity .2s, transform .1s;
 }
 
@@ -187,7 +182,6 @@ body.landing-mode {
   font-weight: 500;
 }
 
-/* RUNNING TEXT MERAH PUTIH */
 .marquee-banner {
   background-color: #dc2626;
   color: #ffffff;
@@ -382,6 +376,7 @@ th { background: #f8fafc; font-weight: 700; color: var(--muted); white-space: no
 .footer-links { text-align: center; margin-top: 12px; font-size: 0.85rem; }
 .footer-links a { color: var(--muted); text-decoration: none; cursor: pointer; }
 .footer-links a:hover { color: var(--primary); text-decoration: underline; }
+
 /* KARTU BUKTI PESERTA RAT 2026 */
 .kartu-peserta {
   border: 2px solid var(--primary);
