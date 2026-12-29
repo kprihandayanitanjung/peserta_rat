@@ -8,11 +8,13 @@ let appSettings = {};
 let daftarSekolahGlobal = [];
 let kontakAdminGlobal = [];
 let activeSekolah = null;
-let cameraStream = null;
-let capturedFotoBase64 = "";
+let uploadedFotoBase64 = "";
 let adminSessionToken = localStorage.getItem("rat_admin_token") || "";
 let adminDataCache = null;
 let deferredPrompt = null;
+let activeKartuData = null;
+let kartuPollTimer = null;
+let html5QrScanner = null;
 
 // REGISTER SERVICE WORKER & PWA INSTALL
 if ("serviceWorker" in navigator) {
@@ -67,12 +69,16 @@ async function callApi(payload) {
   }
 }
 
-// HELPER GAMBAR GOOGLE DRIVE AGAR PASTI MUNCUL (DENGAN FALLBACK OTOMATIS)
 function setDriveImage(imgEl, url) {
   if (!imgEl) return;
   if (!url) {
     imgEl.classList.add("hidden");
     imgEl.removeAttribute("src");
+    return;
+  }
+  if (url.startsWith("data:")) {
+    imgEl.src = url;
+    imgEl.classList.remove("hidden");
     return;
   }
   imgEl.dataset.retried = "0";
@@ -91,7 +97,17 @@ function setDriveImage(imgEl, url) {
   imgEl.classList.remove("hidden");
 }
 
+function stopKartuPolling() {
+  if (kartuPollTimer) {
+    clearInterval(kartuPollTimer);
+    kartuPollTimer = null;
+  }
+}
+
 function showView(viewId, isWide = false) {
+  if (viewId !== "view-peserta-sukses") stopKartuPolling();
+  if (viewId !== "view-admin-dashboard") stopAdminScanner();
+
   const landingEl = document.getElementById("view-landing");
   const mainWrapper = document.getElementById("main-wrapper");
   const appBgImg = document.getElementById("app-bg-img");
@@ -276,7 +292,7 @@ window.addEventListener("DOMContentLoaded", async () => {
 });
 
 // =========================================================================
-// LOGIKA PESERTA (LOGIN SEKOLAH, SELFIE KAMERA, TANDA TANGAN, DAFTAR)
+// LOGIKA PESERTA (LOGIN SEKOLAH, UPLOAD FOTO GALERI, TTD, KARTU BARCODE)
 // =========================================================================
 document.getElementById("form-login-peserta").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -318,6 +334,13 @@ document.getElementById("form-login-peserta").addEventListener("submit", async (
       document.getElementById("form-school-name").textContent = `${activeSekolah.namaSekolah} (${activeSekolah.npsn})`;
       document.getElementById("form-quota-badge").textContent = `Sisa Kuota: ${activeSekolah.sisaKuota} dari ${activeSekolah.kuota}`;
       isiDroplistTempatTugas(activeSekolah.namaSekolah);
+
+      // Tampilkan pilihan transport Perorangan/Kolektif jika kuota > 1
+      const wrapTransport = document.getElementById("wrap-pilihan-transport");
+      if (wrapTransport) {
+        wrapTransport.classList.toggle("hidden", !(activeSekolah.kuota > 1));
+      }
+
       showView("view-peserta-form");
       resizeSignatureCanvas();
     } else {
@@ -333,54 +356,47 @@ document.getElementById("form-login-peserta").addEventListener("submit", async (
 });
 
 document.getElementById("btn-back-login").addEventListener("click", () => {
-  stopCamera();
   showView("view-peserta-login");
 });
 
-// KAMERA SELFIE
-function stopCamera() {
-  if (cameraStream) {
-    cameraStream.getTracks().forEach(t => t.stop());
-    cameraStream = null;
-  }
-}
-
-document.getElementById("btn-open-cam").addEventListener("click", async () => {
+// BUKA KEMBALI KARTU PESERTA VIA NIK ATAU ID
+document.getElementById("btn-cek-kartu").addEventListener("click", async () => {
+  const query = document.getElementById("cek-kartu-input").value.trim();
+  if (!query) return alert("Masukkan NIK atau ID Peserta Anda.");
+  showLoader(true, "Mencari kartu peserta...");
   try {
-    cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
-    const video = document.getElementById("camera-video");
-    video.srcObject = cameraStream;
-    video.classList.remove("hidden");
-    document.getElementById("foto-preview").classList.add("hidden");
-    document.getElementById("btn-open-cam").classList.add("hidden");
-    document.getElementById("btn-snap-cam").classList.remove("hidden");
-    document.getElementById("btn-retake-cam").classList.add("hidden");
+    const res = await callApi({ action: "cekKartuPeserta", query });
+    if (res.status === "ok") {
+      tampilkanKartuPeserta(res.data);
+    } else {
+      alert(res.message);
+    }
   } catch (err) {
-    alert("Tidak dapat mengakses kamera. Pastikan izin kamera diaktifkan dan diakses via HTTPS.");
+    alert("Gagal memuat kartu: " + err.message);
+  } finally {
+    showLoader(false);
   }
 });
 
-document.getElementById("btn-snap-cam").addEventListener("click", () => {
-  const video = document.getElementById("camera-video");
-  const canvas = document.getElementById("foto-canvas");
-  const scale = Math.min(1, 600 / (video.videoWidth || 600));
-  canvas.width = (video.videoWidth || 480) * scale;
-  canvas.height = (video.videoHeight || 360) * scale;
-  canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
-
-  capturedFotoBase64 = canvas.toDataURL("image/jpeg", 0.8);
-  document.getElementById("foto-preview").src = capturedFotoBase64;
-  document.getElementById("foto-preview").classList.remove("hidden");
-  video.classList.add("hidden");
-  stopCamera();
-
-  document.getElementById("btn-snap-cam").classList.add("hidden");
-  document.getElementById("btn-retake-cam").classList.remove("hidden");
-});
-
-document.getElementById("btn-retake-cam").addEventListener("click", () => {
-  capturedFotoBase64 = "";
-  document.getElementById("btn-open-cam").click();
+// UPLOAD FOTO GALERI & PREVIEW
+document.getElementById("p-foto-file").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) {
+    uploadedFotoBase64 = "";
+    document.getElementById("foto-preview").classList.add("hidden");
+    return;
+  }
+  showLoader(true, "Memproses foto...");
+  try {
+    uploadedFotoBase64 = await compressImageToBase64(file, 720, 0.85, false);
+    const prev = document.getElementById("foto-preview");
+    prev.src = uploadedFotoBase64;
+    prev.classList.remove("hidden");
+  } catch (err) {
+    alert("Gagal membaca foto: " + err.message);
+  } finally {
+    showLoader(false);
+  }
 });
 
 // TANDA TANGAN DIGITAL
@@ -432,10 +448,14 @@ function initSignaturePad() {
 // SUBMIT PENDAFTARAN PESERTA
 document.getElementById("form-daftar-peserta").addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (!capturedFotoBase64) return alert("Silakan ambil pas foto selfie lewat kamera terlebih dahulu.");
+  if (!uploadedFotoBase64) return alert("Silakan unggah pas foto dari galeri terlebih dahulu.");
   if (!ttdHasStroke) return alert("Silakan bubuhkan tanda tangan Anda.");
 
   const ttdBase64 = document.getElementById("ttd-canvas").toDataURL("image/png");
+  const pilihanTransport = activeSekolah.kuota > 1
+    ? document.getElementById("p-transport-mode").value
+    : "Perorangan";
+
   showLoader(true, "Mengunggah foto, tanda tangan & menyimpan data...");
   try {
     const res = await callApi({
@@ -447,16 +467,16 @@ document.getElementById("form-daftar-peserta").addEventListener("submit", async 
       noWa: document.getElementById("p-wa").value.trim(),
       email: document.getElementById("p-email").value.trim(),
       tempatTugas: document.getElementById("p-tugas").value,
-      fotoBase64: capturedFotoBase64,
+      pilihanTransport: pilihanTransport,
+      fotoBase64: uploadedFotoBase64,
       ttdBase64: ttdBase64
     });
 
     if (res.status === "ok") {
-      document.getElementById("sukses-nama").textContent = res.data.nama;
-      document.getElementById("sukses-sekolah").textContent = res.data.namaSekolah;
-      document.getElementById("sukses-id").textContent = res.data.idPeserta;
-      document.getElementById("sukses-waktu").textContent = res.data.timestamp;
-      showView("view-peserta-sukses");
+      // Gunakan foto lokal sementara agar instan tampil sebelum link Drive dimuat
+      if (!res.data.urlFoto) res.data.urlFoto = uploadedFotoBase64;
+      localStorage.setItem("rat_last_id", res.data.idPeserta);
+      tampilkanKartuPeserta(res.data);
     } else {
       alert(res.message);
     }
@@ -465,6 +485,116 @@ document.getElementById("form-daftar-peserta").addEventListener("submit", async 
   } finally {
     showLoader(false);
   }
+});
+
+// RENDER KARTU PESERTA (BARCODE BATANG -> OTOMATIS BERUBAH BARCODE KOTAK)
+function tampilkanKartuPeserta(data) {
+  activeKartuData = data;
+  showView("view-peserta-sukses");
+
+  setDriveImage(document.getElementById("sukses-foto"), data.urlFoto || uploadedFotoBase64);
+  document.getElementById("sukses-nama").textContent = data.nama;
+  document.getElementById("sukses-sekolah").textContent = data.namaSekolah;
+
+  const bannerEl = document.getElementById("kartu-status-banner");
+  const wrapBatang = document.getElementById("wrap-barcode-batang");
+  const wrapKotak = document.getElementById("wrap-barcode-kotak");
+  const wrapSelesai = document.getElementById("wrap-transport-selesai");
+
+  if (data.statusRegistrasi !== "Sudah Hadir") {
+    // TAHAP 1: BARCODE BATANG (CODE 128)
+    bannerEl.className = "badge badge-blue";
+    bannerEl.textContent = "TAHAP 1: TUNJUKKAN BARCODE BATANG SAAT REGISTRASI KEHADIRAN";
+    wrapBatang.classList.remove("hidden");
+    wrapKotak.classList.add("hidden");
+    wrapSelesai.classList.add("hidden");
+
+    if (typeof JsBarcode !== "undefined") {
+      JsBarcode("#barcode-batang-svg", data.idPeserta, {
+        format: "CODE128",
+        width: 2,
+        height: 64,
+        displayValue: true,
+        fontSize: 14,
+        margin: 6
+      });
+    }
+  } else {
+    // TAHAP 2: SUDAH REGISTRASI HADIR -> BERUBAH MENJADI BARCODE KOTAK (QR CODE)
+    wrapBatang.classList.add("hidden");
+    wrapKotak.classList.remove("hidden");
+
+    const qrContainer = document.getElementById("qrcode-kotak-wrap");
+    qrContainer.innerHTML = "";
+    if (typeof QRCode !== "undefined") {
+      new QRCode(qrContainer, {
+        text: "TRN|" + data.idPeserta,
+        width: 170,
+        height: 170,
+        colorDark: "#0f172a",
+        colorLight: "#ffffff"
+      });
+    }
+    document.getElementById("sukses-id-qr").textContent = data.idPeserta;
+
+    if (data.statusTransport === "Sudah Diambil") {
+      bannerEl.className = "badge badge-green";
+      bannerEl.textContent = "SELESAI: DANA TRANSPORT SUDAH DITERIMA";
+      wrapSelesai.classList.remove("hidden");
+      wrapSelesai.innerHTML = `
+        <strong>Status Transport:</strong> Sudah Diterima<br>
+        <strong>Metode:</strong> ${data.metodeTransport}<br>
+        <strong>Diambil Oleh:</strong> ${data.diambilOleh}<br>
+        <strong>Waktu:</strong> ${data.tglTransport}
+      `;
+    } else {
+      bannerEl.className = "badge badge-yellow";
+      bannerEl.textContent = "TAHAP 2: REGISTRASI BERHASIL - TUNJUKKAN BARCODE KOTAK UNTUK TRANSPORT";
+      wrapSelesai.classList.add("hidden");
+    }
+  }
+
+  // Polling otomatis tiap 6 detik agar layar peserta otomatis berubah ke Barcode Kotak begitu discan Admin
+  stopKartuPolling();
+  if (data.statusTransport !== "Sudah Diambil") {
+    kartuPollTimer = setInterval(async () => {
+      try {
+        const res = await callApi({ action: "cekKartuPeserta", query: data.idPeserta });
+        if (res.status === "ok") {
+          const d = res.data;
+          if (d.statusRegistrasi !== activeKartuData.statusRegistrasi || d.statusTransport !== activeKartuData.statusTransport) {
+            tampilkanKartuPeserta(d);
+          }
+        }
+      } catch (e) { /* abaikan polling error sementara */ }
+    }, 6000);
+  }
+}
+
+document.getElementById("btn-refresh-kartu").addEventListener("click", async () => {
+  if (!activeKartuData) return;
+  showLoader(true, "Memperbarui status scan...");
+  try {
+    const res = await callApi({ action: "cekKartuPeserta", query: activeKartuData.idPeserta });
+    if (res.status === "ok") {
+      tampilkanKartuPeserta(res.data);
+    } else {
+      alert(res.message);
+    }
+  } catch (err) {
+    alert("Gagal memperbarui status: " + err.message);
+  } finally {
+    showLoader(false);
+  }
+});
+
+document.getElementById("btn-cetak-kartu").addEventListener("click", () => {
+  window.print();
+});
+
+document.getElementById("btn-sukses-kembali").addEventListener("click", () => {
+  stopKartuPolling();
+  showView("view-landing");
 });
 
 // =========================================================================
@@ -564,7 +694,7 @@ document.getElementById("form-permohonan").addEventListener("submit", async (e) 
 });
 
 // =========================================================================
-// LOGIKA ADMIN PEMBANTU & SUPER ADMIN
+// LOGIKA ADMIN PEMBANTU, SUPER ADMIN & SCAN BARCODE
 // =========================================================================
 document.getElementById("link-to-admin").addEventListener("click", () => showView("view-admin-login"));
 document.getElementById("link-back-peserta").addEventListener("click", () => showView("view-landing"));
@@ -593,6 +723,7 @@ document.getElementById("form-login-admin").addEventListener("submit", async (e)
 });
 
 document.getElementById("btn-logout-admin").addEventListener("click", () => {
+  stopAdminScanner();
   adminSessionToken = "";
   localStorage.removeItem("rat_admin_token");
   showView("view-landing");
@@ -603,6 +734,7 @@ document.getElementById("btn-refresh-dash").addEventListener("click", loadAdminD
 // TABS
 document.querySelectorAll(".tab-btn").forEach(btn => {
   btn.addEventListener("click", () => {
+    if (btn.dataset.tab !== "tab-scan") stopAdminScanner();
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
     document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
     btn.classList.add("active");
@@ -610,8 +742,242 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
   });
 });
 
-async function loadAdminDashboard() {
-  showLoader(true, "Memuat data dashboard...");
+// SCANNER KAMERA ADMIN (HTML5-QRCODE)
+async function stopAdminScanner() {
+  if (html5QrScanner) {
+    try {
+      await html5QrScanner.stop();
+      await html5QrScanner.clear();
+    } catch (e) {}
+    html5QrScanner = null;
+  }
+  const qrEl = document.getElementById("qr-reader");
+  const btnStart = document.getElementById("btn-start-scan");
+  const btnStop = document.getElementById("btn-stop-scan");
+  if (qrEl) qrEl.classList.add("hidden");
+  if (btnStart) btnStart.classList.remove("hidden");
+  if (btnStop) btnStop.classList.add("hidden");
+}
+
+document.getElementById("btn-start-scan").addEventListener("click", async () => {
+  if (typeof Html5Qrcode === "undefined") {
+    return alert("Library scanner belum termuat. Periksa koneksi internet.");
+  }
+  const qrEl = document.getElementById("qr-reader");
+  qrEl.classList.remove("hidden");
+  document.getElementById("btn-start-scan").classList.add("hidden");
+  document.getElementById("btn-stop-scan").classList.remove("hidden");
+  document.getElementById("scan-result-box").classList.add("hidden");
+
+  try {
+    html5QrScanner = new Html5Qrcode("qr-reader");
+    await html5QrScanner.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: { width: 260, height: 170 } },
+      async (decodedText) => {
+        await stopAdminScanner();
+        prosesHasilScanKode(decodedText);
+      }
+    );
+  } catch (err) {
+    alert("Gagal membuka kamera scanner: " + err);
+    stopAdminScanner();
+  }
+});
+
+document.getElementById("btn-stop-scan").addEventListener("click", stopAdminScanner);
+
+document.getElementById("btn-scan-manual").addEventListener("click", () => {
+  const kode = document.getElementById("scan-manual-input").value.trim();
+  if (!kode) return alert("Masukkan kode barcode terlebih dahulu.");
+  prosesHasilScanKode(kode);
+});
+
+async function prosesHasilScanKode(kode) {
+  const mode = document.getElementById("scan-mode").value;
+  const resultBox = document.getElementById("scan-result-box");
+  resultBox.classList.add("hidden");
+  showLoader(true, "Memeriksa barcode...");
+
+  try {
+    const res = await callApi({
+      action: "cekScanBarcode",
+      sessionToken: adminSessionToken,
+      kode: kode,
+      mode: mode
+    });
+
+    if (res.status === "unauthorized") {
+      alert(res.message);
+      return;
+    }
+
+    resultBox.classList.remove("hidden");
+
+    // 1. REGISTRASI BERHASIL
+    if (res.status === "registrasi_ok") {
+      const p = res.peserta;
+      resultBox.className = "scan-result-card alert-success";
+      resultBox.innerHTML = `
+        <h4 style="margin-top:0;color:#166534;">REGISTRASI KEHADIRAN BERHASIL</h4>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+          <img id="scan-foto-res" src="" referrerpolicy="no-referrer" style="width:76px;height:96px;object-fit:cover;border-radius:10px;border:1px solid #86efac;" />
+          <div>
+            <div><strong>${p.nama}</strong> (${p.idPeserta})</div>
+            <div>${p.namaSekolah}</div>
+            <div>Waktu Registrasi: ${p.tglRegistrasi}</div>
+          </div>
+        </div>
+        <p style="margin:8px 0 0 0;font-size:0.86rem;">${res.message}</p>
+      `;
+      setDriveImage(document.getElementById("scan-foto-res"), p.urlFoto);
+      loadAdminDashboard(true);
+      return;
+    }
+
+    // 2. SUDAH REGISTRASI SEBELUMNYA
+    if (res.status === "already_registered") {
+      resultBox.className = "scan-result-card alert-danger";
+      resultBox.innerHTML = `<strong>SUDAH REGISTRASI!</strong><br>${res.message}`;
+      return;
+    }
+
+    // 3. SUDAH MENERIMA DANA TRANSPORT (SCAN BERULANG / SUDAH DIAMBIL KOLEKTIF)
+    if (res.status === "already_paid") {
+      const p = res.peserta;
+      resultBox.className = "scan-result-card alert-danger";
+      resultBox.innerHTML = `
+        <h4 style="margin-top:0;color:#991b1b;">PERINGATAN: BARCODE SUDAH MENERIMA DANA TRANSPORT!</h4>
+        <div><strong>Nama:</strong> ${p.nama} (${p.idPeserta})</div>
+        <div><strong>Sekolah:</strong> ${p.namaSekolah}</div>
+        <div><strong>Metode:</strong> ${p.metodeTransport}</div>
+        <div><strong>Diambil Oleh:</strong> ${p.diambilOleh}</div>
+        <div><strong>Waktu Ambil:</strong> ${p.tglTransport}</div>
+        <div><strong>Petugas Admin:</strong> ${p.adminTransport}</div>
+      `;
+      return;
+    }
+
+    // 4. BELUM REGISTRASI HADIR SAAT AKAN AMBIL TRANSPORT
+    if (res.status === "not_registered") {
+      resultBox.className = "scan-result-card alert-danger";
+      resultBox.innerHTML = `<strong>BELUM REGISTRASI KEHADIRAN!</strong><br>${res.message}`;
+      return;
+    }
+
+    // 5. SIAP PENGAMBILAN DANA TRANSPORT (DENGAN PILIHAN PERORANGAN / KOLEKTIF)
+    if (res.status === "ready_transport") {
+      const p = res.peserta;
+      const kuota = res.kuotaSekolah || 1;
+      const rekan = res.rekanSekolah || [p];
+      const defaultMetode = (kuota > 1 && p.pilihanTransport === "Kolektif") ? "Kolektif" : "Perorangan";
+
+      resultBox.className = "scan-result-card";
+      resultBox.innerHTML = `
+        <h4 style="margin-top:0;color:var(--primary);">Konfirmasi Pengambilan Dana Transport</h4>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px;">
+          <img id="scan-foto-trn" src="" referrerpolicy="no-referrer" style="width:80px;height:100px;object-fit:cover;border-radius:10px;border:1px solid #cbd5e1;" />
+          <div>
+            <div><strong>${p.nama}</strong> (${p.idPeserta})</div>
+            <div>${p.namaSekolah} (Kuota Sekolah: <strong>${kuota}</strong>)</div>
+            <div>Pilihan Peserta saat daftar: <span class="badge badge-blue">${p.pilihanTransport}</span></div>
+          </div>
+        </div>
+
+        ${kuota > 1 ? `
+          <div class="form-group">
+            <label>Metode Pengambilan Dana Transport (Kuota > 1)</label>
+            <select id="trn-metode-select" class="form-control">
+              <option value="Perorangan" ${defaultMetode === "Perorangan" ? "selected" : ""}>Perorangan (Hanya ${p.nama})</option>
+              <option value="Kolektif" ${defaultMetode === "Kolektif" ? "selected" : ""}>Kolektif (Diambil Perwakilan Sekolah)</option>
+            </select>
+          </div>
+          <div id="trn-rekan-wrap" class="${defaultMetode === "Kolektif" ? "" : "hidden"}" style="margin-bottom:12px;">
+            <label style="display:block;font-size:0.86rem;font-weight:700;margin-bottom:6px;">Pilih Peserta Sekolah yang Diambilkan Kolektif:</label>
+            ${rekan.map(r => {
+              const sudahAmbil = r.statusTransport === "Sudah Diambil";
+              const belumHadir = r.statusRegistrasi !== "Sudah Hadir";
+              return `
+                <div class="rekan-item">
+                  <label style="display:flex;align-items:center;gap:8px;margin:0;cursor:pointer;">
+                    <input type="checkbox" class="chk-trn-rekan" value="${r.idPeserta}"
+                      ${sudahAmbil ? "disabled" : (r.idPeserta === p.idPeserta || !belumHadir ? "checked" : "")} />
+                    <span><strong>${r.nama}</strong> (${r.idPeserta})</span>
+                  </label>
+                  <span>
+                    ${sudahAmbil
+                      ? `<span class="badge badge-red">Sudah Diambil</span>`
+                      : (belumHadir ? `<span class="badge badge-yellow">Belum Hadir</span>` : `<span class="badge badge-green">Siap Ambil</span>`)}
+                  </span>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        ` : `<input type="hidden" id="trn-metode-select" value="Perorangan" />`}
+
+        <button type="button" id="btn-konfirmasi-transport" class="btn btn-success btn-block">
+          Konfirmasi Serahkan Dana Transport
+        </button>
+      `;
+
+      setDriveImage(document.getElementById("scan-foto-trn"), p.urlFoto);
+
+      const metodeSelect = document.getElementById("trn-metode-select");
+      const rekanWrap = document.getElementById("trn-rekan-wrap");
+      if (metodeSelect && rekanWrap) {
+        metodeSelect.addEventListener("change", () => {
+          rekanWrap.classList.toggle("hidden", metodeSelect.value !== "Kolektif");
+        });
+      }
+
+      document.getElementById("btn-konfirmasi-transport").addEventListener("click", async () => {
+        const metode = metodeSelect ? metodeSelect.value : "Perorangan";
+        let targetIds = [p.idPeserta];
+        if (metode === "Kolektif") {
+          targetIds = Array.from(document.querySelectorAll(".chk-trn-rekan:checked")).map(c => c.value);
+          if (targetIds.length === 0) return alert("Pilih minimal 1 peserta untuk pengambilan kolektif.");
+        }
+        if (!confirm(`Serahkan dana transport (${metode}) untuk ${targetIds.length} peserta?`)) return;
+
+        showLoader(true, "Menyimpan data penyerahan transport...");
+        try {
+          const saveRes = await callApi({
+            action: "prosesTransport",
+            sessionToken: adminSessionToken,
+            idPesertaUtama: p.idPeserta,
+            metode,
+            targetIds
+          });
+          if (saveRes.status === "ok") {
+            resultBox.className = "scan-result-card alert-success";
+            resultBox.innerHTML = `<strong>BERHASIL!</strong><br>${saveRes.message}`;
+            document.getElementById("scan-manual-input").value = "";
+            loadAdminDashboard(true);
+          } else {
+            resultBox.className = "scan-result-card alert-danger";
+            resultBox.innerHTML = `<strong>GAGAL!</strong><br>${saveRes.message}`;
+          }
+        } catch (err) {
+          alert("Gagal menyimpan transport: " + err.message);
+        } finally {
+          showLoader(false);
+        }
+      });
+      return;
+    }
+
+    // ERROR LAINNYA
+    resultBox.className = "scan-result-card alert-danger";
+    resultBox.innerHTML = `<strong>PERINGATAN!</strong><br>${res.message}`;
+  } catch (err) {
+    alert("Gagal memproses scan: " + err.message);
+  } finally {
+    showLoader(false);
+  }
+}
+
+async function loadAdminDashboard(silent = false) {
+  if (!silent) showLoader(true, "Memuat data dashboard...");
   try {
     const res = await callApi({ action: "getAdminDashboard", sessionToken: adminSessionToken });
     if (res.status === "unauthorized") {
@@ -623,7 +989,7 @@ async function loadAdminDashboard() {
     if (res.status !== "ok") return alert(res.message);
 
     adminDataCache = res;
-    showView("view-admin-dashboard", true);
+    if (!silent) showView("view-admin-dashboard", true);
 
     document.getElementById("adm-info-nama").textContent = res.user.nama;
     document.getElementById("adm-info-role").textContent = res.user.role === "superadmin" ? "SUPER ADMIN" : "ADMIN PEMBANTU";
@@ -631,10 +997,11 @@ async function loadAdminDashboard() {
     const isSuper = res.user.role === "superadmin";
     document.querySelectorAll(".superadmin-only").forEach(el => el.classList.toggle("hidden", !isSuper));
 
-    document.getElementById("stat-terdaftar").textContent = res.peserta.filter(p => p.Status === "Terdaftar").length;
-    document.getElementById("stat-batal").textContent = res.peserta.filter(p => p.Status === "Dibatalkan").length;
+    const aktif = res.peserta.filter(p => p.Status === "Terdaftar");
+    document.getElementById("stat-terdaftar").textContent = aktif.length;
+    document.getElementById("stat-hadir").textContent = aktif.filter(p => p.Status_Registrasi === "Sudah Hadir").length;
+    document.getElementById("stat-transport").textContent = aktif.filter(p => p.Status_Transport === "Sudah Diambil").length;
     document.getElementById("stat-permohonan").textContent = res.permohonan.filter(p => p.Status_Permohonan === "Menunggu Verifikasi").length;
-    document.getElementById("stat-sekolah").textContent = res.sekolah.length;
 
     renderTabelPeserta(res.peserta);
     renderTabelPermohonan(res.permohonan);
@@ -650,9 +1017,9 @@ async function loadAdminDashboard() {
       isiFormPengaturan(res.pengaturan);
     }
   } catch (err) {
-    alert("Gagal memuat dashboard: " + err.message);
+    if (!silent) alert("Gagal memuat dashboard: " + err.message);
   } finally {
-    showLoader(false);
+    if (!silent) showLoader(false);
   }
 }
 
@@ -705,27 +1072,39 @@ function renderTabelPeserta(list) {
   const filtered = list.filter(p =>
     p.Nama.toLowerCase().includes(keyword) ||
     p.Nama_Sekolah.toLowerCase().includes(keyword) ||
-    p.NIK.includes(keyword)
+    p.NIK.includes(keyword) ||
+    p.ID_Peserta.toLowerCase().includes(keyword)
   );
   const tbody = document.getElementById("tbody-peserta");
   tbody.innerHTML = filtered.map(p => {
     const badge = p.Status === "Terdaftar"
       ? `<span class="badge badge-green">Terdaftar</span>`
       : `<span class="badge badge-red">Dibatalkan</span><br><small>${p.Keterangan_Batal}</small>`;
+
+    const regBadge = p.Status_Registrasi === "Sudah Hadir"
+      ? `<span class="badge badge-green">Hadir</span> <small>${p.Tgl_Registrasi}</small>`
+      : `<span class="badge badge-yellow">Belum Hadir</span>`;
+
+    const trnBadge = p.Status_Transport === "Sudah Diambil"
+      ? `<span class="badge badge-blue">Diambil (${p.Metode_Transport})</span><br><small>${p.Diambil_Oleh} | ${p.Tgl_Transport}</small>`
+      : `<span class="badge">Belum Diambil</span> <small>(${p.Pilihan_Transport || "Perorangan"})</small>`;
+
     const aksi = p.Status === "Terdaftar"
       ? `<button class="btn btn-danger btn-sm" onclick="batalkanPesertaPrompt('${p.ID_Peserta}','${p.Nama}')">Batalkan</button>`
       : "-";
+
     return `
       <tr>
         <td><strong>${p.ID_Peserta}</strong><br><small>${p.Timestamp}</small></td>
         <td><strong>${p.Nama}</strong><br><small>NIK: ${p.NIK} | WA: ${p.No_WA}</small><br><small>${p.Email}</small></td>
         <td>${p.Nama_Sekolah}<br><small>Tugas: ${p.Tempat_Tugas}</small></td>
+        <td>${regBadge}<br>${trnBadge}</td>
         <td><button class="btn btn-outline btn-sm" onclick="lihatBerkas('${p.Nama}','${p.URL_Foto}','${p.URL_TTD}')">Foto & TTD</button></td>
         <td>${badge}</td>
         <td>${aksi}</td>
       </tr>
     `;
-  }).join("") || `<tr><td colspan="6" style="text-align:center;">Belum ada data peserta.</td></tr>`;
+  }).join("") || `<tr><td colspan="7" style="text-align:center;">Belum ada data peserta.</td></tr>`;
 }
 
 document.getElementById("filter-peserta").addEventListener("input", () => {
@@ -762,7 +1141,11 @@ window.batalkanPesertaPrompt = async (idPeserta, nama) => {
 // EXPORT CSV
 document.getElementById("btn-export-csv").addEventListener("click", () => {
   if (!adminDataCache || !adminDataCache.peserta.length) return alert("Data kosong.");
-  const cols = ["ID_Peserta", "Timestamp", "NPSN", "Nama_Sekolah", "Nama", "NIK", "No_WA", "Email", "Tempat_Tugas", "Status", "URL_Foto", "URL_TTD"];
+  const cols = [
+    "ID_Peserta", "Timestamp", "NPSN", "Nama_Sekolah", "Nama", "NIK", "No_WA", "Email", "Tempat_Tugas",
+    "Status", "Pilihan_Transport", "Status_Registrasi", "Tgl_Registrasi", "Admin_Registrasi",
+    "Status_Transport", "Metode_Transport", "Diambil_Oleh", "Tgl_Transport", "Admin_Transport", "URL_Foto", "URL_TTD"
+  ];
   const rows = [cols.join(",")];
   adminDataCache.peserta.forEach(p => {
     rows.push(cols.map(c => `"${String(p[c] || "").replace(/"/g, '""')}"`).join(","));
